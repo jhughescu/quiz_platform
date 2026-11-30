@@ -1,6 +1,7 @@
 import { clearSession } from "./api.js";
 let sessionTimeout = null;
 let sessionTimer = null;
+let maxImagesPerQuestion = 5;
 function logoutAdmin() {
   clearSession();
   window.dispatchEvent(new Event("admin-session-expired"));
@@ -21,6 +22,7 @@ export async function initAdminSession() {
   }
   const config = await response.json();
   sessionTimeout = config.sessionTimeoutMs;
+  maxImagesPerQuestion = config.maxImagesPerQuestion;
   window.addEventListener("admin-session-expired", () => {
     if (sessionTimer) {
       clearTimeout(sessionTimer);
@@ -28,4 +30,7 @@ export async function initAdminSession() {
     }
   });
   resetAdminTimeout();
+}
+export function getMaxImagesPerQuestion() {
+  return maxImagesPerQuestion;
 }

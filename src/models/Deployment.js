@@ -28,9 +28,19 @@ const deploymentQuestionSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    image: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Image",
+    images: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Image",
+        },
+      ],
+      default: [],
+      validate: {
+        validator: (images) =>
+          images.length <= require("../config").maxImagesPerQuestion,
+        message: "Too many images for this question",
+      },
     },
     options: {
       type: [deploymentOptionSchema],

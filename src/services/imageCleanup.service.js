@@ -7,8 +7,8 @@ async function deleteImageIfUnused(imageId) {
   const image = await Image.findById(imageId);
   if (!image) return false;
   const [questionReference, deploymentReference] = await Promise.all([
-    Question.exists({ image: imageId }),
-    Deployment.exists({ "questions.image": imageId }),
+    Question.exists({ images: imageId }),
+    Deployment.exists({ "questions.images": imageId }),
   ]);
   if (questionReference || deploymentReference) return false;
   await Image.deleteOne({ _id: imageId });
@@ -65,8 +65,8 @@ async function reportMissingImageReferences() {
   }).select("_id storageKey uploadedBy originalName");
   const imageIds = images.map((image) => image._id);
   const [questions, deployments] = await Promise.all([
-    Question.find({ image: { $in: imageIds } }).select("_id question image"),
-    Deployment.find({ "questions.image": { $in: imageIds } }).select(
+    Question.find({ images: { $in: imageIds } }).select("_id question images"),
+    Deployment.find({ "questions.images": { $in: imageIds } }).select(
       "_id name questions",
     ),
   ]);
@@ -76,7 +76,11 @@ async function reportMissingImageReferences() {
     );
     const fileImageIds = fileImages.map((image) => image._id.toString());
     const questionReferences = questions
-      .filter((question) => fileImageIds.includes(question.image.toString()))
+      .filter((question) =>
+        question.images.some((imageId) =>
+          fileImageIds.includes(imageId.toString()),
+        ),
+      )
       .map((question) => ({
         id: question._id,
         question: question.question,
@@ -88,8 +92,10 @@ async function reportMissingImageReferences() {
         questions: deployment.questions
           .filter(
             (question) =>
-              question.image &&
-              fileImageIds.includes(question.image.toString()),
+              question.images &&
+              question.images.some((imageId) =>
+                fileImageIds.includes(imageId.toString()),
+              ),
           )
           .map((question) => ({
             id: question.id,
@@ -146,4 +152,10 @@ async function cleanupOrphanedFiles() {
     failed,
   };
 }
-module.exports = { deleteImageIfUnused, cleanupOrphanedImages, reconcileImageStorage, cleanupOrphanedFiles, reportMissingImageReferences };
+module.exports = {
+  deleteImageIfUnused,
+  cleanupOrphanedImages,
+  reconcileImageStorage,
+  cleanupOrphanedFiles,
+  reportMissingImageReferences,
+};

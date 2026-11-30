@@ -59,22 +59,30 @@ async function listQuestions(req, res, next) {
   }
 }
 
-async function validateImageReference(imageId, user) {
-  if (!imageId) return null;
-  const image = await Image.findById(imageId).select("uploadedBy");
-  if (!image) return "Image not found";
-  if (
-    user.role !== ROLES.SUPERUSER &&
-    image.uploadedBy.toString() !== user.sub
-  ) {
-    return "Forbidden";
+async function validateImageReferences(imageIds, user) {
+  if (imageIds == null) return null;
+  if (!Array.isArray(imageIds)) return "Images must be an array";
+  const maxImages = require("../config").maxImagesPerQuestion;
+  if (imageIds.length > maxImages) {
+    return `A question can have no more than ${maxImages} images`;
+  }
+  for (const imageId of imageIds) {
+    if (!imageId) return "Invalid image reference";
+    const image = await Image.findById(imageId).select("uploadedBy");
+    if (!image) return "Image not found";
+    if (
+      user.role !== ROLES.SUPERUSER &&
+      image.uploadedBy.toString() !== user.sub
+    ) {
+      return "Forbidden";
+    }
   }
   return null;
 }
 
 async function createQuestion(req, res, next) {
   try {
-    const imageError = await validateImageReference(req.body.image, req.user);
+    const imageError = await validateImageReferences(req.body.images, req.user);
     if (imageError) {
       return res
         .status(imageError === "Forbidden" ? 403 : 404)
@@ -111,7 +119,7 @@ async function updateQuestion(req, res, next) {
           "Question type cannot be changed. Delete the question and create a new one.",
       });
     }
-    const imageError = await validateImageReference(req.body.image, req.user);
+    const imageError = await validateImageReferences(req.body.images, req.user);
     if (imageError) {
       return res
         .status(imageError === "Forbidden" ? 403 : 404)
@@ -556,44 +564,47 @@ async function listImages(req, res, next) {
     const images = await imageQuery.sort({ createdAt: -1 }).lean();
     const imageIds = images.map((image) => image._id);
     const [questions, deployments] = await Promise.all([
-      Question.find({ image: { $in: imageIds } })
-        .select("image question questionBank")
+      Question.find({ images: { $in: imageIds } })
+        .select("images question questionBank")
         .populate("questionBank", "name")
         .lean(),
-      Deployment.find({ "questions.image": { $in: imageIds } })
-        .select("name questions.image")
+      Deployment.find({ "questions.images": { $in: imageIds } })
+        .select("name questions.images")
         .lean(),
     ]);
     const questionMap = new Map();
     const deploymentMap = new Map();
     for (const question of questions) {
-      const imageId = question.image.toString();
-      if (!questionMap.has(imageId)) {
-        questionMap.set(imageId, []);
-      }
       const questionBankName = question.questionBank?.name || "Unassigned";
-      questionMap.get(imageId).push({
-        question: question.question,
-        questionBank: questionBankName,
-        hasQuestionBank: !["unassigned", "unbanked"].includes(
-          questionBankName.trim().toLowerCase(),
-        ),
-      });
+      for (const imageId of question.images || []) {
+        const key = imageId.toString();
+        if (!questionMap.has(key)) {
+          questionMap.set(key, []);
+        }
+        questionMap.get(key).push({
+          question: question.question,
+          questionBank: questionBankName,
+          hasQuestionBank: !["unassigned", "unbanked"].includes(
+            questionBankName.trim().toLowerCase(),
+          ),
+        });
+      }
     }
     for (const deployment of deployments) {
       for (const deploymentQuestion of deployment.questions) {
-        if (!deploymentQuestion.image) continue;
-        const imageId = deploymentQuestion.image.toString();
-        if (!deploymentMap.has(imageId)) {
-          deploymentMap.set(imageId, []);
-        }
-        const associatedDeployments = deploymentMap.get(imageId);
-        if (
-          !associatedDeployments.some((item) => item.name === deployment.name)
-        ) {
-          associatedDeployments.push({
-            name: deployment.name,
-          });
+        for (const imageId of deploymentQuestion.images || []) {
+          const key = imageId.toString();
+          if (!deploymentMap.has(key)) {
+            deploymentMap.set(key, []);
+          }
+          const associatedDeployments = deploymentMap.get(key);
+          if (
+            !associatedDeployments.some((item) => item.name === deployment.name)
+          ) {
+            associatedDeployments.push({
+              name: deployment.name,
+            });
+          }
         }
       }
     }

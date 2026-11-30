@@ -1,12 +1,10 @@
 import { apiFetch } from "./api.js";
-import { resetAdminTimeout } from "./session.js";
+import { resetAdminTimeout, getMaxImagesPerQuestion } from "./session.js";
 import { renderTemplate } from "../../js/template.js";
 
 let editingQuestionId = null;
 let qType = document.getElementById("q-type");
-let selectedImageFile = null;
-let imagePreviewUrl = null;
-let existingImageId = null;
+let selectedImages = [];
 
 export function initNewQuestionButton() {
   const questionDialog = document.getElementById("question-dialog");
@@ -18,23 +16,47 @@ export function initNewQuestionButton() {
     qType.disabled = false;
     questionFormTitle.textContent = "New Question";
     questionForm.reset();
-    selectedImageFile = null;
-    existingImageId = null;
-    updateImagePreview(null);
+    selectedImages.forEach((image) => {
+      if (image.type === "new") URL.revokeObjectURL(image.previewUrl);
+    });
+    selectedImages = [];
+    renderImagePreviews();
     updateTypeFields();
     questionFormError.textContent = "";
     questionDialog.showModal();
   });
+
   document.getElementById("q-image").addEventListener("change", (e) => {
-    const file = e.target.files[0] || null;
-    updateImagePreview(file);
+    const files = Array.from(e.target.files || []);
+    const maxImages = getMaxImagesPerQuestion();
+    const availableSlots = maxImages - selectedImages.length;
+    for (const file of files.slice(0, availableSlots)) {
+      selectedImages.push({
+        type: "new",
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+    }
+    if (files.length > availableSlots) {
+      questionFormError.textContent = `You can select a maximum of ${maxImages} images.`;
+    } else {
+      questionFormError.textContent = "";
+    }
+    e.target.value = "";
+    renderImagePreviews();
   });
+
   document
-    .getElementById("q-image-remove-btn")
-    .addEventListener("click", () => {
-      document.getElementById("q-image").value = "";
-      existingImageId = null;
-      updateImagePreview(null);
+    .getElementById("q-image-preview-container")
+    .addEventListener("click", (e) => {
+      const button = e.target.closest(".q-image-remove-btn");
+      if (!button) return;
+      const index = Number(button.dataset.imageIndex);
+      const [removedImage] = selectedImages.splice(index, 1);
+      if (removedImage?.type === "new") {
+        URL.revokeObjectURL(removedImage.previewUrl);
+      }
+      renderImagePreviews();
     });
 }
 export function initQuestionCancelButton() {
@@ -77,10 +99,24 @@ export function initQuestionForm({ apiFetch, loadQuestions }) {
       );
       imagePickerGallery.querySelectorAll("[data-image-id]").forEach((item) => {
         item.addEventListener("click", () => {
-          existingImageId = item.dataset.imageId;
-          imageInput.value = "";
-          displayExistingImage(existingImageId);
-          imagePickerDialog.close();
+          const imageId = item.dataset.imageId;
+          const alreadySelected = selectedImages.some(
+            (image) => image.type === "existing" && image.id === imageId,
+          );
+          if (alreadySelected) return;
+          const maxImages = getMaxImagesPerQuestion();
+          if (selectedImages.length >= maxImages) {
+            document.getElementById("question-form-error").textContent =
+              `You can select a maximum of ${maxImages} images.`;
+            return;
+          }
+          selectedImages.push({
+            type: "existing",
+            id: imageId,
+          });
+          document.getElementById("question-form-error").textContent = "";
+          renderImagePreviews();
+          item.classList.add("selected");
         });
       });
     } catch (err) {
@@ -98,9 +134,16 @@ export function initQuestionForm({ apiFetch, loadQuestions }) {
     questionFormError.textContent = "";
     try {
       const payload = buildQuestionPayload();
-      if (selectedImageFile) {
+      payload.images = [];
+
+      for (const image of selectedImages) {
+        if (image.type === "existing") {
+          payload.images.push(image.id);
+          continue;
+        }
+
         const formData = new FormData();
-        formData.append("image", selectedImageFile);
+        formData.append("image", image.file);
         const uploadRes = await apiFetch(
           "/api/admin/images",
           { method: "POST", body: formData },
@@ -110,9 +153,7 @@ export function initQuestionForm({ apiFetch, loadQuestions }) {
         if (!uploadRes.ok) {
           throw new Error(uploadData.error || "Image upload failed");
         }
-        payload.image = uploadData.id;
-      } else {
-        payload.image = existingImageId;
+        payload.images.push(uploadData.id);
       }
       const editingQuestionId = getEditingQuestionId();
       const path = editingQuestionId
@@ -159,45 +200,37 @@ export function updateTypeFields() {
     .getElementById("q-short-answer-field")
     .classList.toggle("active", type === "short-answer");
 }
-function updateImagePreview(file) {
+function renderImagePreviews() {
   const previewContainer = document.getElementById("q-image-preview-container");
-  const preview = document.getElementById("q-image-preview");
-  if (imagePreviewUrl) {
-    URL.revokeObjectURL(imagePreviewUrl);
-    imagePreviewUrl = null;
-  }
-  selectedImageFile = file;
-  if (!file) {
-    preview.removeAttribute("src");
-    previewContainer.hidden = true;
-    return;
-  }
-  imagePreviewUrl = URL.createObjectURL(file);
-  preview.src = imagePreviewUrl;
-  previewContainer.hidden = false;
-}
-function displayExistingImage(imageId) {
-  const previewContainer = document.getElementById("q-image-preview-container");
-  const preview = document.getElementById("q-image-preview");
-  if (imagePreviewUrl) {
-    URL.revokeObjectURL(imagePreviewUrl);
-    imagePreviewUrl = null;
-  }
-  selectedImageFile = null;
-  if (!imageId) {
-    preview.removeAttribute("src");
-    previewContainer.hidden = true;
-    return;
-  }
-  preview.src = `/api/images/${imageId}`;
-  previewContainer.hidden = false;
+  previewContainer.replaceChildren();
+  selectedImages.forEach((image, index) => {
+    const item = document.createElement("div");
+    item.className = "q-image-preview-item";
+    const preview = document.createElement("img");
+    preview.alt = "Question image preview";
+    preview.src =
+      image.type === "existing" ? `/api/images/${image.id}` : image.previewUrl;
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.textContent = "Remove image";
+    removeButton.dataset.imageIndex = index;
+    removeButton.className = "q-image-remove-btn";
+    item.append(preview, removeButton);
+    previewContainer.appendChild(item);
+  });
 }
 
 export function openEditDialog(question) {
   editingQuestionId = question._id;
-  existingImageId = question.image?._id || question.image || null;
+  selectedImages.forEach((image) => {
+    if (image.type === "new") URL.revokeObjectURL(image.previewUrl);
+  });
+  selectedImages = (question.images || []).map((image) => ({
+    type: "existing",
+    id: image._id || image,
+  }));
   document.getElementById("q-image").value = "";
-  displayExistingImage(existingImageId);
+  renderImagePreviews();
   const questionDialog = document.getElementById("question-dialog");
   const questionFormTitle = document.getElementById("question-form-title");
   const questionFormError = document.getElementById("question-form-error");

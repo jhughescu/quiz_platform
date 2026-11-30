@@ -11,10 +11,19 @@ const QUESTION_TYPES = {
 const questionSchema = new mongoose.Schema(
   {
     question: { type: String, required: true },
-    image: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Image",
-      default: null,
+    images: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Image",
+        },
+      ],
+      default: [],
+      validate: {
+        validator: (images) =>
+          images.length <= require("../config").maxImagesPerQuestion,
+        message: "Too many images for this question",
+      },
     },
     // Owner used to scope 'admin' role edit/delete permissions; superusers bypass this
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
