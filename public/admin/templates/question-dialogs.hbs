@@ -62,12 +62,27 @@
       <div id="q-image-preview-container"></div>
     </div>
     <div id="q-options-field" class="type-field">
-      <label>Options (one per line)</label>
-      <textarea id="q-options" rows="4"></textarea>
+      <div id="q-simple-options">
+        <label>Options (one per line)</label>
+        <textarea id="q-options" rows="4"></textarea>
+      </div>
+      <div id="q-advanced-toggle-container">
+        <button type="button" id="q-advanced-toggle">
+          Advanced options
+        </button>
+      </div>
+      <div id="q-advanced-options" hidden>
+        <div id="q-advanced-option-list"></div>
+        <button type="button" id="q-add-option">
+          + Add option
+        </button>
+      </div>
       <label>Correct index (multiple-choice)
-        <input type="number" id="q-correct-index" min="0" /></label>
+        <input type="number" id="q-correct-index" min="0" />
+      </label>
       <label>Correct indexes, comma-separated (multi-select)
-        <input type="text" id="q-correct-indexes" /></label>
+        <input type="text" id="q-correct-indexes" />
+      </label>
     </div>
 
     <div id="q-true-false-field" class="type-field">

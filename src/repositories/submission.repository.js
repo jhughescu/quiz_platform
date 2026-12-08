@@ -51,31 +51,7 @@ function findAllWithDeployment(ownerId) {
 }
 
 async function findById(id) {
-  const results = await Submission.aggregate([
-    {
-      $match: {
-        _id: new mongoose.Types.ObjectId(id)
-      }
-    },
-    {
-      $lookup: {
-        from: 'deployments',
-        localField: 'deploymentId',
-        foreignField: '_id',
-        as: 'deployment'
-      }
-    },
-    {
-      $unwind: '$deployment'
-    },
-    {
-      $project: {
-        'deployment.questions': 0,
-        'deployment.__v': 0
-      }
-    }
-  ]);
-  return results[0] || null;
+  return Submission.findById(id);
 }
 
 function updateById(id, data) {

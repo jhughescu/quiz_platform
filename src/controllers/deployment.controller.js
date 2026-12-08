@@ -126,10 +126,43 @@ async function deleteDeployment(req, res) {
     });
   }
 }
+async function updateDeploymentStatus(req, res) {
+  try {
+    const deployment = await deploymentService.updateDeploymentStatus(
+      req.params.id,
+      req.body.status,
+      req.user,
+    );
+    if (!deployment) {
+      return res.status(404).json({
+        error: "Deployment not found",
+      });
+    }
+    return res.json(deployment);
+  } catch (err) {
+    console.error("Error updating deployment status:", err);
+    if (err.message === "Invalid deployment status") {
+      return res.status(400).json({
+        error: err.message,
+      });
+    }
+    if (
+      err.message === "You do not have permission to update this deployment"
+    ) {
+      return res.status(403).json({
+        error: err.message,
+      });
+    }
+    return res.status(500).json({
+      error: "Failed to update deployment status",
+    });
+  }
+}
 
 module.exports = {
   createDeployment,
   listDeployments,
   getDeployment,
   deleteDeployment,
+  updateDeploymentStatus,
 };

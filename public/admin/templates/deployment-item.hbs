@@ -3,12 +3,15 @@
     <button type="button" class="deployment-view-btn">
       {{name}}
     </button>
+    <span class="deployment-status-indicator {{#if (equals status "active")}}active{{else}}closed{{/if}}" title="{{status}}"></span>
+    <button type="button" class="deployment-status-btn">
+      {{#if (equals status "active")}}Deactivate{{else}}Activate{{/if}}
+    </button>
     <button type="button" class="deployment-delete-btn">
       Delete
     </button>
   </h3>
-  <p>Status: {{status}}</p>
   <p>Created: {{created}}</p>
   <p>Template: {{template.id}} ({{template.version}})</p>
   <p>URL: <a href="{{url}}" target="_blank">{{url}}</a></p>
-</article>
+</article>  

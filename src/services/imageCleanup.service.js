@@ -7,8 +7,15 @@ async function deleteImageIfUnused(imageId) {
   const image = await Image.findById(imageId);
   if (!image) return false;
   const [questionReference, deploymentReference] = await Promise.all([
-    Question.exists({ images: imageId }),
-    Deployment.exists({ "questions.images": imageId }),
+    Question.exists({
+      $or: [{ images: imageId }, { "options.image": imageId }],
+    }),
+    Deployment.exists({
+      $or: [
+        { "questions.images": imageId },
+        { "questions.options.image": imageId },
+      ],
+    }),
   ]);
   if (questionReference || deploymentReference) return false;
   await Image.deleteOne({ _id: imageId });
@@ -65,10 +72,18 @@ async function reportMissingImageReferences() {
   }).select("_id storageKey uploadedBy originalName");
   const imageIds = images.map((image) => image._id);
   const [questions, deployments] = await Promise.all([
-    Question.find({ images: { $in: imageIds } }).select("_id question images"),
-    Deployment.find({ "questions.images": { $in: imageIds } }).select(
-      "_id name questions",
-    ),
+    Question.find({
+      $or: [
+        { images: { $in: imageIds } },
+        { "options.image": { $in: imageIds } },
+      ],
+    }).select("_id question images options"),
+    Deployment.find({
+      $or: [
+        { "questions.images": { $in: imageIds } },
+        { "questions.options.image": { $in: imageIds } },
+      ],
+    }).select("_id name questions"),
   ]);
   const results = missingFiles.map((storageKey) => {
     const fileImages = images.filter(
@@ -76,10 +91,15 @@ async function reportMissingImageReferences() {
     );
     const fileImageIds = fileImages.map((image) => image._id.toString());
     const questionReferences = questions
-      .filter((question) =>
-        question.images.some((imageId) =>
-          fileImageIds.includes(imageId.toString()),
-        ),
+      .filter(
+        (question) =>
+          question.images.some((imageId) =>
+            fileImageIds.includes(imageId.toString()),
+          ) ||
+          question.options.some(
+            (option) =>
+              option.image && fileImageIds.includes(option.image.toString()),
+          ),
       )
       .map((question) => ({
         id: question._id,
@@ -92,10 +112,16 @@ async function reportMissingImageReferences() {
         questions: deployment.questions
           .filter(
             (question) =>
-              question.images &&
-              question.images.some((imageId) =>
-                fileImageIds.includes(imageId.toString()),
-              ),
+              (question.images &&
+                question.images.some((imageId) =>
+                  fileImageIds.includes(imageId.toString()),
+                )) ||
+              (question.options &&
+                question.options.some(
+                  (option) =>
+                    option.image &&
+                    fileImageIds.includes(option.image.toString()),
+                )),
           )
           .map((question) => ({
             id: question.id,

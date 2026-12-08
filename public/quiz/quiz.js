@@ -9,6 +9,7 @@ let quizQuestions = [];
 let reviewToken = sessionStorage.getItem("quizReviewToken");
 let quizTemplateId = "default";
 let submissionId = null;
+let deploymentStatus = null;
 
 function getDeploymentId() {
   const params = new URLSearchParams(window.location.search);
@@ -91,6 +92,7 @@ async function renderQuestion(
       console.warn("Unknown question type:", question.type);
       return "";
   }
+  console.log("Question passed to template:", question);
   return renderTemplate(await getTemplatePath(templateId, "quiz-question"), {
     ...question,
     index,
@@ -112,6 +114,7 @@ document.addEventListener("keydown", (event) => {
 });
 async function loadQuiz() {
   const deploymentId = getDeploymentId();
+  submissionId = sessionStorage.getItem(`quizSubmission:${deploymentId}`);
   if (!deploymentId) {
     quizTitle.textContent = "Quiz not found";
     return;
@@ -120,7 +123,7 @@ async function loadQuiz() {
     const response = await fetch(
       reviewToken
         ? `/api/quiz/${deploymentId}/review`
-        : `/api/quiz/${deploymentId}`,
+        : `/api/quiz/${deploymentId}${submissionId ? `?submissionId=${encodeURIComponent(submissionId)}` : ""}`,
       reviewToken
         ? {
             headers: {
@@ -140,9 +143,16 @@ async function loadQuiz() {
       throw new Error(`HTTP ${response.status}`);
     }
     const quiz = await response.json();
+    deploymentStatus = quiz.status;
     document.documentElement.lang = quiz.language || "en-GB";
     quizTemplateId = quiz.template?.id || "default";
     quizTitle.textContent = quiz.name;
+    if (quiz.submission?.status === "completed") {
+      quizQuestions = quiz.questions;
+      questionsContainer.innerHTML = "";
+      await renderCompletedResults(quiz.submission);
+      return;
+    }
     document.body.classList.toggle("review-mode", Boolean(reviewToken));
     quizQuestions = quiz.randomiseQuestions
       ? shuffle([...quiz.questions])
@@ -162,6 +172,7 @@ async function loadQuiz() {
       quizQuestions,
       renderQuestionForPresentation,
       submitQuestion,
+      resetQuiz,
     );
   } catch (err) {
     console.error(err);
@@ -169,7 +180,7 @@ async function loadQuiz() {
   }
 }
 
-function prepareQuizResults(result) {
+function prepareQuizResults(result, deploymentStatus) {
   const results = result.results.map((item, index) => {
     const question = quizQuestions.find((q) => q.id === item.questionId);
     return {
@@ -181,9 +192,29 @@ function prepareQuizResults(result) {
     score: result.score,
     total: result.total,
     results,
+    canStartAgain: deploymentStatus === "active",
   };
 }
+async function renderCompletedResults(result) {
+  const templateData = prepareQuizResults(result, deploymentStatus);
+  resultsContainer.innerHTML = await renderTemplate(
+    await getTemplatePath(quizTemplateId, "quiz-results"),
+    templateData,
+  );
+  const startAgainButton = resultsContainer.querySelector(".quiz-start-again");
+  if (startAgainButton) {
+    startAgainButton.addEventListener("click", startAgain);
+  }
+}
 
+async function startAgain() {
+  const deploymentId = getDeploymentId();
+  sessionStorage.removeItem(`quizSubmission:${deploymentId}`);
+  submissionId = null;
+  resultsContainer.innerHTML = "";
+  questionsContainer.innerHTML = "";
+  await loadQuiz();
+}
 function collectAnswers() {
   const answers = {};
   quizForm.querySelectorAll("input").forEach((input) => {
@@ -232,12 +263,9 @@ async function submitQuestion(questionId, answer) {
   }
   const submission = await response.json();
   submissionId = submission._id;
+  sessionStorage.setItem(`quizSubmission:${deploymentId}`, submissionId);
   if (submission.status === "completed") {
-    const templateData = prepareQuizResults(submission);
-    resultsContainer.innerHTML = await renderTemplate(
-      await getTemplatePath(quizTemplateId, "quiz-results"),
-      templateData,
-    );
+    await renderCompletedResults(submission);
   }
   return submission;
 }
@@ -272,5 +300,37 @@ quizForm.addEventListener("submit", async (event) => {
     console.error("Submission failed:", err);
   }
 });
-
+async function resetQuiz() {
+  const deploymentId = getDeploymentId();
+  const resetButtons = document.querySelectorAll(".quiz-reset");
+  resetButtons.forEach((button) => {
+    button.disabled = true;
+  });
+  try {
+    if (submissionId) {
+      const response = await fetch(`/api/submissions/${submissionId}/abandon`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        if (
+          response.status !== 409 ||
+          error.error !== "Submission is no longer in progress"
+        ) {
+          throw new Error(error.error || `HTTP ${response.status}`);
+        }
+      }
+    }
+    sessionStorage.removeItem(`quizSubmission:${deploymentId}`);
+    submissionId = null;
+    resultsContainer.innerHTML = "";
+    questionsContainer.innerHTML = "";
+    await loadQuiz();
+  } catch (error) {
+    console.error("Quiz reset failed:", error);
+    resetButtons.forEach((button) => {
+      button.disabled = false;
+    });
+  }
+}
 loadQuiz();

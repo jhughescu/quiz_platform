@@ -10,6 +10,11 @@ const deploymentOptionSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    image: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Image",
+      default: null,
+    },
   },
   { _id: false },
 );

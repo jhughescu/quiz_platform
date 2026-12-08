@@ -1,5 +1,4 @@
-const quizService = require('../services/quiz.service');
-
+const quizService = require("../services/quiz.service");
 
 async function getQuestions(req, res, next) {
   try {
@@ -21,11 +20,13 @@ async function submitAnswers(req, res, next) {
 async function getQuiz(req, res, next) {
   try {
     const deployment = await quizService.getActiveDeployment(
-      req.params.id
+      req.params.id,
+      false,
+      req.query.submissionId,
     );
     if (!deployment) {
       return res.status(404).json({
-        error: 'Quiz not found'
+        error: "Quiz not found",
       });
     }
     res.json(deployment);
@@ -38,11 +39,11 @@ async function getQuizReview(req, res, next) {
   try {
     const deployment = await quizService.getActiveDeployment(
       req.params.id,
-      true
+      true,
     );
     if (!deployment) {
       return res.status(404).json({
-        error: 'Quiz not found'
+        error: "Quiz not found",
       });
     }
     res.json(deployment);
@@ -55,11 +56,7 @@ async function createSubmission(req, res, next) {
   const { deploymentId, questionId, answer } = req.body;
   try {
     res.json(
-      await quizService.createSubmission(
-        deploymentId,
-        questionId,
-        answer
-      )
+      await quizService.createSubmission(deploymentId, questionId, answer),
     );
   } catch (err) {
     next(err);
@@ -69,11 +66,16 @@ async function updateSubmission(req, res, next) {
   const { questionId, answer } = req.body;
   try {
     res.json(
-      await quizService.updateSubmission(
-        req.params.id,
-        questionId,
-        answer
-      )
+      await quizService.updateSubmission(req.params.id, questionId, answer),
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+async function abandonSubmission(req, res, next) {
+  try {
+    res.json(
+      await quizService.abandonSubmission(req.params.id),
     );
   } catch (err) {
     next(err);
@@ -86,5 +88,6 @@ module.exports = {
   createSubmission,
   updateSubmission,
   getQuiz,
-  getQuizReview
+  getQuizReview,
+  abandonSubmission,
 };

@@ -3,6 +3,7 @@ export async function renderPresentation(
   questions,
   renderQuestion,
   submitQuestion,
+  resetQuiz,
 ) {
   const questionsContainer = document.getElementById("questions");
   let currentIndex = 0;
@@ -109,6 +110,8 @@ export async function renderPresentation(
     nextButton.addEventListener("click", goToNextQuestion);
     previousButton.addEventListener("click", goToPreviousQuestion);
     submitButton.addEventListener("click", handleSubmit);
+    const resetButton = navigation.querySelector(".quiz-reset");
+    resetButton.addEventListener("click", resetQuiz);
   }
   await showQuestion(currentIndex);
 }

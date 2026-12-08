@@ -1,4 +1,11 @@
-<article class="quiz-question{{#if review}} review-mode{{/if}}">
+<article class="quiz-question {{#if review}} review-mode{{/if}}">
   <h2>{{addOne index}}. {{{question}}}</h2>
+  {{#if images.length}}
+    <div class="question-images">
+      {{#each images}}
+        <img src="/api/images/{{this}}" alt="Question image" loading="lazy">
+      {{/each}}
+    </div>
+  {{/if}}
   {{> question-form}}
 </article>

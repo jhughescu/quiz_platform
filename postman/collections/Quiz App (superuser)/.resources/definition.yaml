@@ -15,9 +15,39 @@ variables:
   - key: json_web_token_0l5m
     secret: true
     disabled: false
+  - key: json_web_token_0279
+    secret: true
+    disabled: false
+  - key: json_web_token_0yg0
+    secret: true
+    disabled: false
+  - key: json_web_token_00u3
+    secret: true
+    disabled: false
+  - key: json_web_token_0kmv
+    secret: true
+    disabled: false
+  - key: json_web_token_0qdj
+    secret: true
+    disabled: false
+  - key: json_web_token_0mn5
+    secret: true
+    disabled: false
+  - key: json_web_token_1d00
+    secret: true
+    disabled: false
+  - key: api_url
+    value: ""
+    disabled: false
+  - key: json_web_token_17q3
+    secret: true
+    disabled: false
+  - key: json_web_token_1721
+    secret: true
+    disabled: false
 auth:
   - id: 9cc155d1-2b43-41ff-8245-583db58d1cde
     type: bearer
     name: Bearer Token
     credentials:
-      token: "{{json_web_token_0l5m}}"
+      token: "{{json_web_token_1721}}"

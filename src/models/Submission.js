@@ -8,7 +8,7 @@ const submissionSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['in-progress', 'completed'],
+    enum: ['in-progress', 'completed', 'abandoned'],
     default: 'in-progress',
     required: true
   },

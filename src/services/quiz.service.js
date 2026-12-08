@@ -2,6 +2,7 @@ const questionRepository = require("../repositories/question.repository");
 const submissionRepository = require("../repositories/submission.repository");
 const { QUESTION_TYPES } = require("../models/Question");
 const Deployment = require("../models/Deployment");
+const Submission = require("../models/Submission");
 const templates = require("../config/templates");
 const presentations = require("../config/presentations");
 
@@ -26,6 +27,7 @@ function sanitizeDeploymentQuestion(q, includeAnswers = false) {
     id: q.id,
     question: q.question,
     type: q.type,
+    images: q.images || [],
   };
   switch (q.type) {
     case QUESTION_TYPES.MULTIPLE_CHOICE:
@@ -164,13 +166,10 @@ async function updateSubmission(submissionId, questionId, answer) {
   if (!submission) {
     throw new Error("Submission not found");
   }
-  if (submission.status === "completed") {
-    throw new Error("Submission already completed");
+  if (submission.status !== "in-progress") {
+    throw new Error("Submission is no longer in progress");
   }
-  const deployment = await Deployment.findOne({
-    _id: submission.deploymentId,
-    status: "active",
-  });
+  const deployment = await Deployment.findById(submission.deploymentId);
   if (!deployment) {
     throw new Error("Deployment not found");
   }
@@ -178,24 +177,29 @@ async function updateSubmission(submissionId, questionId, answer) {
   if (!question) {
     throw new Error("Question not found");
   }
-  if (submission.answers.has(questionId)) {
+  const answers =
+    submission.answers instanceof Map
+      ? submission.answers
+      : new Map(Object.entries(submission.answers || {}));
+  if (answers.has(questionId)) {
     throw new Error("Question already submitted");
   }
-  submission.answers.set(questionId, answer);
-  const answers = Object.fromEntries(submission.answers);
+  answers.set(questionId, answer);
+  submission.answers = answers;
+  const answersObject = Object.fromEntries(answers);
   const results = deployment.questions
-    .filter((q) => Object.prototype.hasOwnProperty.call(answers, q.id))
+    .filter((q) => Object.prototype.hasOwnProperty.call(answersObject, q.id))
     .map((q) => ({
       questionId: q.id,
-      correct: isCorrect(q, answers[q.id]),
+      correct: isCorrect(q, answersObject[q.id]),
     }));
   submission.score = results.filter((result) => result.correct).length;
   submission.results = results;
-  if (submission.answers.size === deployment.questions.length) {
+  if (answers.size === deployment.questions.length) {
     submission.status = "completed";
     submission.results = deployment.questions.map((q) => ({
       questionId: q.id,
-      correct: isCorrect(q, answers[q.id]),
+      correct: isCorrect(q, answersObject[q.id]),
     }));
     submission.score = submission.results.filter(
       (result) => result.correct,
@@ -205,13 +209,39 @@ async function updateSubmission(submissionId, questionId, answer) {
   await submission.save();
   return submission;
 }
+async function abandonSubmission(submissionId) {
+  const submission = await submissionRepository.findById(submissionId);
+  if (!submission) {
+    throw new Error("Submission not found");
+  }
+  if (submission.status !== "in-progress") {
+    throw new Error("Submission is no longer in progress");
+  }
+  submission.status = "abandoned";
+  await submission.save();
+  return submission;
+}
 
-async function getActiveDeployment(id, includeAnswers = false) {
-  const deployment = await Deployment.findOne({
-    _id: id,
-    status: "active",
-  });
+async function getActiveDeployment(
+  id,
+  includeAnswers = false,
+  submissionId = null,
+) {
+  const deployment = await Deployment.findById(id);
   if (!deployment) {
+    return null;
+  }
+  const submission = submissionId
+    ? await Submission.findOne({
+        _id: submissionId,
+        deploymentId: deployment._id,
+      })
+    : null;
+  if (
+    deployment.status !== "active" &&
+    (!submission ||
+      !["in-progress", "completed"].includes(submission.status))
+  ) {
     return null;
   }
   const template = templates[deployment.template?.id];
@@ -228,6 +258,7 @@ async function getActiveDeployment(id, includeAnswers = false) {
   return {
     id: deployment._id,
     name: deployment.name,
+    status: deployment.status,
     language: deployment.language,
     template: deployment.template,
     presentation: deployment.presentation,
@@ -236,6 +267,16 @@ async function getActiveDeployment(id, includeAnswers = false) {
     questions: deployment.questions.map((q) =>
       sanitizeDeploymentQuestion(q, includeAnswers),
     ),
+    submission:
+      submission?.status === "completed"
+        ? {
+            status: submission.status,
+            score: submission.score,
+            total: submission.total,
+            results: submission.results,
+            completedAt: submission.completedAt,
+          }
+        : null,
   };
 }
 
@@ -245,4 +286,5 @@ module.exports = {
   createSubmission,
   updateSubmission,
   getActiveDeployment,
+  abandonSubmission,
 };

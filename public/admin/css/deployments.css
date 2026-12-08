@@ -1,0 +1,16 @@
+.deployment-status-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin: 0 8px;
+}
+
+.deployment-status-indicator.active {
+  background-color: #28a745;
+}
+
+.deployment-status-indicator.closed {
+  background-color: #dc3545;
+}

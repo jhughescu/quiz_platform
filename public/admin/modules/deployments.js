@@ -128,6 +128,40 @@ export async function loadDeployments(userActivity = false) {
           viewDeployment(deployment._id);
         });
       item
+        .querySelector(".deployment-status-btn")
+        .addEventListener("click", async () => {
+          const newStatus =
+            deployment.status === "active" ? "closed" : "active";
+          const action = newStatus === "closed" ? "deactivate" : "activate";
+          if (
+            !confirm(
+              `Are you sure you wish to ${action} deployment "${deployment.name}"?`,
+            )
+          )
+            return;
+          try {
+            const response = await apiFetch(
+              `/api/admin/deployments/${deployment._id}/status`,
+              {
+                method: "PATCH",
+                body: JSON.stringify({ status: newStatus }),
+              },
+              true,
+            );
+            if (!response.ok) {
+              const data = await response.json();
+              throw new Error(
+                data.error || "Failed to update deployment status",
+              );
+            }
+            resetAdminTimeout();
+            await loadDeployments();
+          } catch (err) {
+            console.error("Deployment status update failed:", err);
+            alert(err.message || "Failed to update deployment status");
+          }
+        });
+      item
         .querySelector(".deployment-delete-btn")
         .addEventListener("click", async () => {
           if (
@@ -153,7 +187,6 @@ export async function loadDeployments(userActivity = false) {
             alert(err.message || "Failed to delete deployment");
           }
         });
-      container.appendChild(item);
       container.appendChild(item);
     }
   } catch (err) {

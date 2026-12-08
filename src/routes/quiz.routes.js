@@ -27,6 +27,11 @@ router.patch(
   validateBody(updateSubmissionSchema),
   quizController.updateSubmission
 );
+router.post(
+  '/submissions/:id/abandon',
+  submitLimiter,
+  quizController.abandonSubmission
+);
 router.get(
   '/quiz/:id/review',
   authenticate,

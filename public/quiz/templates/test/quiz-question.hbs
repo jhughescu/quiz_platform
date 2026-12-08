@@ -1,4 +1,11 @@
 <article class="quiz-question test-template{{#if review}} review-mode{{/if}}">
   <h2>{{addOne index}}. {{{question}}}</h2>
+  {{#if images}}
+    <div class="question-images">
+      {{#each images}}
+        <img src="/api/images/{{this}}" alt="Question image" loading="lazy">
+      {{/each}}
+    </div>
+  {{/if}}
   {{> question-form}}
 </article>

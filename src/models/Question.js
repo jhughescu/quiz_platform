@@ -6,6 +6,17 @@ const QUESTION_TYPES = {
   MULTI_SELECT: "multi-select",
   SHORT_ANSWER: "short-answer",
 };
+const questionOptionSchema = new mongoose.Schema(
+  {
+    text: { type: String, required: true },
+    image: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Image",
+      default: null,
+    },
+  },
+  { _id: false },
+);
 
 // Base schema holds fields common to every question type; `type` is the discriminator key
 const questionSchema = new mongoose.Schema(
@@ -42,7 +53,7 @@ const MultipleChoice = Question.discriminator(
   QUESTION_TYPES.MULTIPLE_CHOICE,
   new mongoose.Schema({
     options: {
-      type: [String],
+      type: [questionOptionSchema],
       required: true,
       validate: {
         validator: (opts) => opts.length >= 2,
@@ -73,7 +84,7 @@ const MultiSelect = Question.discriminator(
   QUESTION_TYPES.MULTI_SELECT,
   new mongoose.Schema({
     options: {
-      type: [String],
+      type: [questionOptionSchema],
       required: true,
       validate: {
         validator: (opts) => opts.length >= 2,

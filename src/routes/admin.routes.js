@@ -40,6 +40,7 @@ router.delete('/question-banks/:id', validateObjectId('id'), refreshAdminSession
 router.get('/templates', refreshAdminSession, adminController.getTemplates);
 router.get('/presentations', refreshAdminSession, adminController.getPresentations);
 router.post('/deployments', validateBody(deploymentSchema), refreshAdminSession, deploymentController.createDeployment);
+router.patch('/deployments/:id/status', validateObjectId('id'), refreshAdminSession, deploymentController.updateDeploymentStatus);
 router.get('/deployments', refreshAdminSession, deploymentController.listDeployments);
 router.get('/deployments/:id', refreshAdminSession, deploymentController.getDeployment);
 router.delete('/deployments/:id', validateObjectId('id'), refreshAdminSession, deploymentController.deleteDeployment);

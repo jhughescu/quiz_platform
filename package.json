@@ -9,6 +9,7 @@
     "seed": "node scripts/seed.js",
     "create-admin": "node scripts/createAdmin.js",
     "migrate-question-images": "node scripts/migrateQuestionImages.js",
+    "migrate-option-images": "node scripts/migrateOptionImages.js",
     "test": "node --test"
   },
   "license": "MIT",
@@ -22,7 +23,8 @@
     "mongoose": "^9.9.5",
     "multer": "^2.5.0",
     "passport": "^0.7.0",
-    "passport-local": "^1.0.0"
+    "passport-local": "^1.0.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

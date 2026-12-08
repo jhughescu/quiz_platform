@@ -1,0 +1,17 @@
+$kind: collection
+variables:
+  - key: json_web_token_17uq
+    secret: true
+    disabled: false
+  - key: base_url
+    value: ""
+    disabled: false
+  - key: json_web_token_0z24
+    secret: true
+    disabled: false
+auth:
+  - id: 1fd6740a-781a-437e-8099-caa3c038625d
+    type: bearer
+    name: Bearer Token
+    credentials:
+      token: "{{json_web_token_0z24}}"

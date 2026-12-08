@@ -60,9 +60,10 @@ function createQuestionSnapshot(questions) {
       images: question.images || [],
     };
     if (question.type === "multiple-choice") {
-      snapshot.options = question.options.map((text) => ({
+      snapshot.options = question.options.map((option) => ({
         id: `o_${new mongoose.Types.ObjectId().toString()}`,
-        text,
+        text: option.text,
+        image: option.image || null,
       }));
       snapshot.correctOptionId = snapshot.options[question.correctIndex].id;
     }
@@ -70,9 +71,10 @@ function createQuestionSnapshot(questions) {
       snapshot.correctAnswer = question.correctAnswer;
     }
     if (question.type === "multi-select") {
-      snapshot.options = question.options.map((text) => ({
+      snapshot.options = question.options.map((option) => ({
         id: `o_${new mongoose.Types.ObjectId().toString()}`,
-        text,
+        text: option.text,
+        image: option.image || null,
       }));
       snapshot.correctOptionIds = question.correctIndexes.map(
         (index) => snapshot.options[index].id,
@@ -139,7 +141,10 @@ async function deleteDeployment(id, user) {
   await deploymentRepository.deleteById(id);
   const imageIds = new Set(
     deployment.questions
-      .map((question) => question.image)
+      .flatMap((question) => [
+        ...(question.images || []),
+        ...(question.options || []).map((option) => option.image),
+      ])
       .filter(Boolean)
       .map((imageId) => imageId.toString()),
   );
@@ -150,6 +155,24 @@ async function deleteDeployment(id, user) {
   );
   return deployment;
 }
+async function updateDeploymentStatus(id, status, user) {
+  if (!["active", "closed"].includes(status)) {
+    throw new Error("Invalid deployment status");
+  }
+  const deployment = await deploymentRepository.findById(id);
+  if (!deployment) {
+    return null;
+  }
+  if (
+    user.role !== "superuser" &&
+    deployment.createdBy.toString() !== user.sub
+  ) {
+    throw new Error("You do not have permission to update this deployment");
+  }
+  deployment.status = status;
+  await deployment.save();
+  return deployment;
+}
 
 module.exports = {
   createDeployment,
@@ -158,4 +181,5 @@ module.exports = {
   getDeployment,
   getActiveDeployment,
   deleteDeployment,
+  updateDeploymentStatus,
 };

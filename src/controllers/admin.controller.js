@@ -80,6 +80,22 @@ async function validateImageReferences(imageIds, user) {
   return null;
 }
 
+async function validateOptionImageReferences(options, user) {
+  if (options == null) return null;
+  for (const option of options) {
+    if (!option.image) continue;
+    const image = await Image.findById(option.image).select("uploadedBy");
+    if (!image) return "Image not found";
+    if (
+      user.role !== ROLES.SUPERUSER &&
+      image.uploadedBy.toString() !== user.sub
+    ) {
+      return "Forbidden";
+    }
+  }
+  return null;
+}
+
 async function createQuestion(req, res, next) {
   try {
     const imageError = await validateImageReferences(req.body.images, req.user);
@@ -87,6 +103,15 @@ async function createQuestion(req, res, next) {
       return res
         .status(imageError === "Forbidden" ? 403 : 404)
         .json({ error: imageError });
+    }
+    const optionImageError = await validateOptionImageReferences(
+      req.body.options,
+      req.user,
+    );
+    if (optionImageError) {
+      return res
+        .status(optionImageError === "Forbidden" ? 403 : 404)
+        .json({ error: optionImageError });
     }
     const bankError = await validateQuestionBank(
       req.body.questionBank,
@@ -120,6 +145,15 @@ async function updateQuestion(req, res, next) {
       });
     }
     const imageError = await validateImageReferences(req.body.images, req.user);
+    const optionImageError = await validateOptionImageReferences(
+      req.body.options,
+      req.user,
+    );
+    if (optionImageError) {
+      return res
+        .status(optionImageError === "Forbidden" ? 403 : 404)
+        .json({ error: optionImageError });
+    }
     if (imageError) {
       return res
         .status(imageError === "Forbidden" ? 403 : 404)
@@ -564,12 +598,22 @@ async function listImages(req, res, next) {
     const images = await imageQuery.sort({ createdAt: -1 }).lean();
     const imageIds = images.map((image) => image._id);
     const [questions, deployments] = await Promise.all([
-      Question.find({ images: { $in: imageIds } })
-        .select("images question questionBank")
+      Question.find({
+        $or: [
+          { images: { $in: imageIds } },
+          { "options.image": { $in: imageIds } },
+        ],
+      })
+        .select("images options.image question questionBank")
         .populate("questionBank", "name")
         .lean(),
-      Deployment.find({ "questions.images": { $in: imageIds } })
-        .select("name questions.images")
+      Deployment.find({
+        $or: [
+          { "questions.images": { $in: imageIds } },
+          { "questions.options.image": { $in: imageIds } },
+        ],
+      })
+        .select("name questions.images questions.options.image")
         .lean(),
     ]);
     const questionMap = new Map();
@@ -589,11 +633,40 @@ async function listImages(req, res, next) {
           ),
         });
       }
+      for (const option of question.options || []) {
+        if (!option.image) continue;
+        const key = option.image.toString();
+        if (!questionMap.has(key)) {
+          questionMap.set(key, []);
+        }
+        questionMap.get(key).push({
+          question: question.question,
+          questionBank: questionBankName,
+          hasQuestionBank: !["unassigned", "unbanked"].includes(
+            questionBankName.trim().toLowerCase(),
+          ),
+        });
+      }
     }
     for (const deployment of deployments) {
       for (const deploymentQuestion of deployment.questions) {
         for (const imageId of deploymentQuestion.images || []) {
           const key = imageId.toString();
+          if (!deploymentMap.has(key)) {
+            deploymentMap.set(key, []);
+          }
+          const associatedDeployments = deploymentMap.get(key);
+          if (
+            !associatedDeployments.some((item) => item.name === deployment.name)
+          ) {
+            associatedDeployments.push({
+              name: deployment.name,
+            });
+          }
+        }
+        for (const option of deploymentQuestion.options || []) {
+          if (!option.image) continue;
+          const key = option.image.toString();
           if (!deploymentMap.has(key)) {
             deploymentMap.set(key, []);
           }
