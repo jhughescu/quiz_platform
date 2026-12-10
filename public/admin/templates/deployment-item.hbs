@@ -1,4 +1,4 @@
-<article class="deployment-item">
+<article class="deployment-item admin-tile">
   <h3>
     <button type="button" class="deployment-view-btn">
       {{name}}
@@ -12,6 +12,7 @@
     </button>
   </h3>
   <p>Created: {{created}}</p>
+  <p>Connected quiz clients: <span class="deployment-connection-count" data-deployment-id="{{_id}}">{{connectionCount}}</span></p>
   <p>Template: {{template.id}} ({{template.version}})</p>
   <p>URL: <a href="{{url}}" target="_blank">{{url}}</a></p>
 </article>  

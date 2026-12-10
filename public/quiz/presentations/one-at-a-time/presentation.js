@@ -4,11 +4,12 @@ export async function renderPresentation(
   renderQuestion,
   submitQuestion,
   resetQuiz,
+  savedAnswers = {},
 ) {
   const questionsContainer = document.getElementById("questions");
   let currentIndex = 0;
-  const answers = {};
-  const submittedQuestions = new Set();
+  const answers = { ...savedAnswers };
+  const submittedQuestions = new Set(Object.keys(savedAnswers));
   const submittingQuestions = new Set();
   async function showQuestion(index) {
     const question = questions[index];
@@ -53,6 +54,9 @@ export async function renderPresentation(
       answers[question.id] = answer;
       await submitQuestion(question.id, answer);
       submittedQuestions.add(question.id);
+      inputs.forEach((input) => {
+        input.disabled = true;
+      });
     } catch (error) {
       if (submitButton) {
         submitButton.disabled = false;
@@ -78,7 +82,7 @@ export async function renderPresentation(
       }
     } else {
       inputs.forEach((input) => {
-        input.checked = input.value === savedAnswer;
+        input.checked = input.value === String(savedAnswer);
       });
     }
   }

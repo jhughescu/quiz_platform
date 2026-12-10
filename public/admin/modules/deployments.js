@@ -1,7 +1,25 @@
 import { apiFetch } from "./api.js";
 import { renderTemplate } from "../../js/template.js";
 import { resetAdminTimeout } from "./session.js";
+import { socket } from "../../js/realtime.js";
 
+const deploymentConnectionCounts = new Map();
+socket.on("deployment-connection-count", ({ deploymentId, count }) => {
+  deploymentConnectionCounts.set(deploymentId, count);
+  document
+    .querySelectorAll(".deployment-connection-count")
+    .forEach((element) => {
+      if (element.dataset.deploymentId === deploymentId) {
+        element.textContent = count;
+      }
+    });
+});
+socket.on("connect", () => {
+  if (document.getElementById("deployments-container")) {
+    console.log("Connected to server, requesting deployment connection counts");
+    socket.emit("get-deployment-connection-counts");
+  }
+});
 async function renderSelectPlaceholder(label) {
   return renderTemplate("/admin/templates/select-placeholder.hbs", { label });
 }
@@ -104,6 +122,9 @@ export async function loadDeployments(userActivity = false) {
   const container = document.getElementById("deployments-container");
   if (!container) return;
   container.textContent = "Loading deployments...";
+  if (socket.connected) {
+    socket.emit("get-deployment-connection-counts");
+  }
   try {
     const response = await apiFetch("/api/admin/deployments", {}, userActivity);
     const deployments = await response.json();
@@ -118,6 +139,8 @@ export async function loadDeployments(userActivity = false) {
         {
           ...deployment,
           created: new Date(deployment.createdAt).toLocaleString(),
+          connectionCount:
+            deploymentConnectionCounts.get(String(deployment._id)) || 0,
           url: `${window.location.origin}/quiz/?id=${deployment._id}`,
         },
       );

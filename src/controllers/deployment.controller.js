@@ -1,4 +1,6 @@
 const deploymentService = require("../services/deployment.service");
+const realtime = require("../realtime");
+
 async function createDeployment(req, res) {
   try {
     const {
@@ -138,6 +140,13 @@ async function updateDeploymentStatus(req, res) {
         error: "Deployment not found",
       });
     }
+    realtime
+      .getIO()
+      .to(`deployment:${deployment._id}`)
+      .emit("deployment-status-changed", {
+        deploymentId: deployment._id,
+        status: deployment.status,
+      });
     return res.json(deployment);
   } catch (err) {
     console.error("Error updating deployment status:", err);

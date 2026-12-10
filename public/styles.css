@@ -45,3 +45,56 @@ body {
   margin-top: 1rem;
   font-weight: 600;
 }
+
+
+#notifications {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.notification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+
+.notification-info {
+  background: #eaf3ff;
+  border-color: #b8d4f5;
+  color: #174477;
+}
+
+.notification-success {
+  background: #eaf7ed;
+  border-color: #b9dfc2;
+  color: #205b30;
+}
+
+.notification-warning {
+  background: #fff5df;
+  border-color: #f0d69a;
+  color: #75520b;
+}
+
+.notification-error {
+  background: #fcebea;
+  border-color: #efc0bd;
+  color: #842c27;
+}
+
+.notification-dismiss {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}

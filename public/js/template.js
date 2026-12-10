@@ -6,6 +6,9 @@ Handlebars.registerHelper('addOne', function (value) {
 Handlebars.registerHelper('equals', function (value, expected) {
   return value === expected;
 });
+Handlebars.registerHelper('equalsString', function (value, expected) {
+  return String(value) === String(expected);
+});
 Handlebars.registerHelper('includes', function (array, value) {
   return Array.isArray(array) && array.includes(value);
 });

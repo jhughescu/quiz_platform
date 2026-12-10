@@ -1,3 +1,4 @@
+import { socket } from "../js/realtime.js";
 import { getToken, setSession, clearSession, apiFetch } from "./modules/api.js";
 import {
   initQuestionBanks,
@@ -22,6 +23,7 @@ import {
   initImport,
 } from "./modules/import-export.js";
 import { initAdminSession, resetAdminTimeout } from "./modules/session.js";
+import { showNotification } from "../js/notifications.js";
 
 const loginView = document.getElementById("login-view");
 const dashboardView = document.getElementById("dashboard-view");
@@ -31,18 +33,28 @@ const currentUserEl = document.getElementById("current-user");
 const logoutBtn = document.getElementById("logout-btn");
 const DASHBOARD_VIEW_KEY = "quizAdminDashboardView";
 
+function syncAdminSocketAuth() {
+  const token = getToken();
+
+  socket.auth = token ? { token } : {};
+  socket.disconnect();
+  socket.connect();
+}
+
 const originalSetItem = localStorage.setItem;
 localStorage.setItem = function (key, value) {
   return originalSetItem.call(this, key, value);
 };
 
 function showLogin() {
+  syncAdminSocketAuth();
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   loginView.hidden = false;
   dashboardView.hidden = true;
 }
 
 function showDashboard() {
+  syncAdminSocketAuth();
   loginView.hidden = true;
   dashboardView.hidden = false;
   const user = JSON.parse(localStorage.getItem("quizAdminUser") || "null");

@@ -1,4 +1,24 @@
+import { socket } from "../js/realtime.js";
 import { renderTemplate } from "/js/template.js";
+import { showNotification } from "../js/notifications.js";
+
+let dismissDeploymentClosedNotification = () => {};
+socket.on("deployment-status-changed", ({ status }) => {
+  deploymentStatus = status;
+
+  if (status === "closed") {
+    dismissDeploymentClosedNotification();
+
+    dismissDeploymentClosedNotification = showNotification(
+      "This deployment has been closed. You can finish your current attempt, but cannot start another.",
+      "warning",
+      { duration: 0 },
+    );
+  } else if (status === "active") {
+    dismissDeploymentClosedNotification();
+    dismissDeploymentClosedNotification = () => {};
+  }
+});
 
 const quizTitle = document.getElementById("quiz-title");
 const questionsContainer = document.getElementById("questions");
@@ -143,11 +163,16 @@ async function loadQuiz() {
       throw new Error(`HTTP ${response.status}`);
     }
     const quiz = await response.json();
+    socket.emit("join-deployment", {
+      deploymentId,
+      submissionId: submissionId || null,
+    });
     deploymentStatus = quiz.status;
     document.documentElement.lang = quiz.language || "en-GB";
     quizTemplateId = quiz.template?.id || "default";
     quizTitle.textContent = quiz.name;
-    if (quiz.submission?.status === "completed") {
+    const isCompleted = quiz.submission?.status === "completed";
+    if (isCompleted && quiz.presentation?.id === "one-at-a-time") {
       quizQuestions = quiz.questions;
       questionsContainer.innerHTML = "";
       await renderCompletedResults(quiz.submission);
@@ -173,7 +198,17 @@ async function loadQuiz() {
       renderQuestionForPresentation,
       submitQuestion,
       resetQuiz,
+      quiz.submission?.answers || {},
     );
+    if (isCompleted) {
+      const submitButton = questionsContainer.querySelector(
+        'button[type="submit"]',
+      );
+      if (submitButton) {
+        submitButton.disabled = true;
+      }
+      await renderCompletedResults(quiz.submission);
+    }
   } catch (err) {
     console.error(err);
     quizTitle.textContent = "Unable to load quiz";
@@ -290,7 +325,17 @@ quizForm.addEventListener("submit", async (event) => {
       console.error("Server error:", error);
       throw new Error(`HTTP ${response.status}`);
     }
+    const submitButton = quizForm.querySelector('button[type="submit"]');
+    if (submitButton) {
+      submitButton.disabled = true;
+    }
+    quizForm.querySelectorAll("input").forEach((input) => {
+      input.disabled = true;
+    });
+
     const result = await response.json();
+    submissionId = result._id;
+    sessionStorage.setItem(`quizSubmission:${deploymentId}`, submissionId);
     const templateData = prepareQuizResults(result);
     resultsContainer.innerHTML = await renderTemplate(
       await getTemplatePath(quizTemplateId, "quiz-results"),

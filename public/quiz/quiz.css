@@ -42,6 +42,10 @@ body.review-mode {
     flex: 0 0 auto;
     margin: 0;
 }
+.quiz-options input[type="radio"]:not(:disabled),
+.quiz-options input[type="checkbox"]:not(:disabled) {
+    cursor: pointer;
+}
 .quiz-options img {
     display: block;
     width: auto;
@@ -65,4 +69,8 @@ body.review-mode {
     width: auto;
     height: auto;
     object-fit: contain;
+}
+
+.quiz-question label:has(input:disabled) {
+    cursor: default;
 }

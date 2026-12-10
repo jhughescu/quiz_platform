@@ -110,7 +110,7 @@ async function scoreSubmission(deploymentId, answers) {
     throw new Error("Deployment not found");
   }
   let score = 0;
-  const results = deployment.questions.map((q, index) => {
+  const results = deployment.questions.map((q) => {
     const submitted = answers[q.id];
     const correct = isCorrect(q, submitted);
     if (correct) {
@@ -121,13 +121,15 @@ async function scoreSubmission(deploymentId, answers) {
       correct,
     };
   });
-  const submission = {
+  const submission = await submissionRepository.create({
     deploymentId,
+    status: "completed",
+    answers: new Map(Object.entries(answers)),
     score,
     total: deployment.questions.length,
     results,
-  };
-  await submissionRepository.create(submission);
+    completedAt: new Date(),
+  });
   return submission;
 }
 
@@ -239,8 +241,7 @@ async function getActiveDeployment(
     : null;
   if (
     deployment.status !== "active" &&
-    (!submission ||
-      !["in-progress", "completed"].includes(submission.status))
+    (!submission || !["in-progress", "completed"].includes(submission.status))
   ) {
     return null;
   }
@@ -267,16 +268,16 @@ async function getActiveDeployment(
     questions: deployment.questions.map((q) =>
       sanitizeDeploymentQuestion(q, includeAnswers),
     ),
-    submission:
-      submission?.status === "completed"
-        ? {
-            status: submission.status,
-            score: submission.score,
-            total: submission.total,
-            results: submission.results,
-            completedAt: submission.completedAt,
-          }
-        : null,
+    submission: submission
+      ? {
+          status: submission.status,
+          answers: Object.fromEntries(submission.answers || []),
+          score: submission.score,
+          total: submission.total,
+          results: submission.results,
+          completedAt: submission.completedAt,
+        }
+      : null,
   };
 }
 

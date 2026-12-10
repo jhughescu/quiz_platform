@@ -14,3 +14,8 @@
 .deployment-status-indicator.closed {
   background-color: #dc3545;
 }
+#deployments-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

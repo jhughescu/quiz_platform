@@ -1,5 +1,6 @@
 import { renderTemplate } from "../js/template.js";
 import { apiFetch } from "./modules/api.js";
+import "../js/realtime.js";
 
 const loginContainer = document.getElementById("login-container");
 loginContainer.innerHTML = await renderTemplate("/admin/templates/login.hbs");
@@ -24,4 +25,7 @@ const questionDialogsContainer = document.getElementById("question-dialogs-conta
 questionDialogsContainer.innerHTML = await renderTemplate("/admin/templates/question-dialogs.hbs");
 const imagesContainer = document.getElementById("images-container");
 imagesContainer.innerHTML = await renderTemplate("/admin/templates/images.hbs");
+
+
+
 await import("./admin.js");
