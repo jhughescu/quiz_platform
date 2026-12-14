@@ -14,6 +14,11 @@ function errorHandler(err, req, res, next) {
   ) {
     return res.status(409).json({ error: err.message });
   }
+  if (err.code === 11000 && err.keyPattern?.name) {
+    return res.status(409).json({
+      error: "You already have a question bank with that name",
+    });
+  }
   res.status(500).json({ error: "Internal server error" });
 }
 module.exports = errorHandler;

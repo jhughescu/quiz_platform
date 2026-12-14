@@ -4,13 +4,23 @@ import { resetAdminTimeout } from "./session.js";
 
 const questionBankDialog = document.getElementById("question-bank-dialog");
 const questionBankForm = document.getElementById("question-bank-form");
-const deleteQuestionBankDialog = document.getElementById("delete-question-bank-dialog");
-const confirmDeleteQuestionBankDialog = document.getElementById("confirm-delete-question-bank-dialog");
-const deleteQuestionBankMessage = document.getElementById("delete-question-bank-message");
+const deleteQuestionBankDialog = document.getElementById(
+  "delete-question-bank-dialog",
+);
+const confirmDeleteQuestionBankDialog = document.getElementById(
+  "confirm-delete-question-bank-dialog",
+);
+const deleteQuestionBankMessage = document.getElementById(
+  "delete-question-bank-message",
+);
 const deleteBankCancelBtn = document.getElementById("delete-bank-cancel-btn");
-const deleteBankQuestionsBtn = document.getElementById("delete-bank-questions-btn");
+const deleteBankQuestionsBtn = document.getElementById(
+  "delete-bank-questions-btn",
+);
 const unbankQuestionsBtn = document.getElementById("unbank-questions-btn");
-const confirmDeleteBankCancelBtn = document.getElementById("confirm-delete-bank-cancel-btn");
+const confirmDeleteBankCancelBtn = document.getElementById(
+  "confirm-delete-bank-cancel-btn",
+);
 const confirmDeleteBankBtn = document.getElementById("confirm-delete-bank-btn");
 const questionBankFormTitle = document.getElementById(
   "question-bank-form-title",
@@ -18,17 +28,31 @@ const questionBankFormTitle = document.getElementById(
 const questionBankFormError = document.getElementById(
   "question-bank-form-error",
 );
+const qQuestionBank = document.getElementById("q-question-bank");
 let editingQuestionBankId = null;
 let deletingQuestionBankId = null;
 let selectedDeletionAction = null;
 let reloadQuestions = null;
+
+let creatingFromQuestionDialog = false;
+let questionBanks = [];
+
+qQuestionBank.addEventListener("change", () => {
+  if (qQuestionBank.value !== "__create_new__") return;
+  creatingFromQuestionDialog = true;
+  openQuestionBankDialog();
+});
 
 document
   .getElementById("new-question-bank-btn")
   .addEventListener("click", () => openQuestionBankDialog());
 document
   .getElementById("question-bank-cancel-btn")
-  .addEventListener("click", () => questionBankDialog.close());
+  .addEventListener("click", () => {
+    questionBankDialog.close();
+    creatingFromQuestionDialog = false;
+    qQuestionBank.value = "";
+  });
 
 export function openQuestionBankDialog(questionBank) {
   editingQuestionBankId = questionBank?._id || null;
@@ -49,28 +73,36 @@ questionBankForm.addEventListener("submit", async (e) => {
     : "/api/admin/question-banks";
 
   try {
-    const res = await apiFetch(path, {
-      method: editingQuestionBankId ? "PUT" : "POST",
-      body: JSON.stringify({
-        name: document.getElementById("question-bank-name").value,
-      }),
-    }, true);
+    const res = await apiFetch(
+      path,
+      {
+        method: editingQuestionBankId ? "PUT" : "POST",
+        body: JSON.stringify({
+          name: document.getElementById("question-bank-name").value,
+        }),
+      },
+      true,
+    );
     const data = await res.json();
     if (!res.ok)
       throw new Error(
         data.details ? data.details.join("; ") : data.error || "Save failed",
       );
 
+    const newQuestionBankId = data._id;
     questionBankDialog.close();
     resetAdminTimeout();
     await refreshQuestions();
+    if (creatingFromQuestionDialog && newQuestionBankId) {
+      qQuestionBank.value = newQuestionBankId;
+    }
+    creatingFromQuestionDialog = false;
   } catch (err) {
     console.error("Question-bank save/refresh failed:", err);
     questionBankFormError.textContent = err.message;
   }
 });
-let questionBanks = [];
-const qQuestionBank = document.getElementById("q-question-bank");
+
 export async function loadQuestionBanks() {
   const response = await apiFetch("/api/admin/question-banks");
   questionBanks = await response.json();
@@ -104,8 +136,7 @@ export async function deleteQuestionBank(id, loadQuestions) {
   deletingQuestionBankId = id;
   reloadQuestions = loadQuestions;
   selectedDeletionAction = null;
-  deleteQuestionBankMessage.textContent =
-    `This question bank contains ${bank.questionCount ?? 0} questions. Would you like to delete these or move them to 'unbanked'?`;
+  deleteQuestionBankMessage.textContent = `This question bank contains ${bank.questionCount ?? 0} questions. Would you like to delete these or move them to 'unbanked'?`;
   deleteQuestionBankDialog.showModal();
 }
 deleteBankCancelBtn.addEventListener("click", () => {
