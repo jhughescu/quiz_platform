@@ -5,6 +5,23 @@ import {
 } from "./question-banks.js";
 import { openEditDialog, deleteQuestion } from "./questions.js";
 import { renderTemplate } from "../../js/template.js";
+
+const QUESTION_GROUP_STORAGE_KEY = "quizAdminExpandedQuestionGroups";
+function getSavedQuestionGroupStates() {
+  try {
+    return JSON.parse(
+      sessionStorage.getItem(QUESTION_GROUP_STORAGE_KEY) || "{}",
+    );
+  } catch {
+    return {};
+  }
+}
+function saveQuestionGroupState(id, expanded) {
+  const states = getSavedQuestionGroupStates();
+  states[id] = expanded;
+  sessionStorage.setItem(QUESTION_GROUP_STORAGE_KEY, JSON.stringify(states));
+}
+
 export async function renderQuestionGroups(
   questions,
   { questionGroups, loadQuestions, exportQuestionBank, showOwner },
@@ -42,19 +59,28 @@ export async function renderQuestionGroups(
       showOwner,
     },
   );
+  const savedGroupStates = getSavedQuestionGroupStates();
   questionGroups
     .querySelectorAll(".question-group-toggle")
     .forEach((button) => {
+      const id = button.dataset.groupId;
+      const expanded = savedGroupStates[id] === true;
+      const content = document.getElementById(
+        button.getAttribute("aria-controls"),
+      );
+      content.hidden = !expanded;
+      button.setAttribute("aria-expanded", String(expanded));
+      button.querySelector(".group-toggle-icon").textContent = expanded
+        ? "▼"
+        : "▶";
       button.addEventListener("click", () => {
-        const content = document.getElementById(
-          button.getAttribute("aria-controls"),
-        );
-        const expanded = button.getAttribute("aria-expanded") === "true";
-        content.hidden = expanded;
-        button.setAttribute("aria-expanded", String(!expanded));
-        button.querySelector(".group-toggle-icon").textContent = expanded
+        const isExpanded = button.getAttribute("aria-expanded") === "true";
+        content.hidden = isExpanded;
+        button.setAttribute("aria-expanded", String(!isExpanded));
+        button.querySelector(".group-toggle-icon").textContent = isExpanded
           ? "▶"
           : "▼";
+        saveQuestionGroupState(id, !isExpanded);
       });
     });
   questionGroups.querySelectorAll("tr[data-id]").forEach((row) => {

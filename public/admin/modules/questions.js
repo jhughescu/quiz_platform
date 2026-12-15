@@ -67,9 +67,7 @@ export function initNewQuestionButton() {
     });
   document.getElementById("q-advanced-toggle").addEventListener("click", () => {
     if (!advancedOptionsEnabled) {
-      if (advancedOptions.length === 0) {
-        syncSimpleOptionsToAdvanced();
-      }
+      syncSimpleOptionsToAdvanced();
       renderAdvancedOptions();
       setAdvancedOptionsEnabled(true);
       return;
@@ -396,9 +394,17 @@ function syncSimpleOptionsToAdvanced() {
   advancedOptions = document
     .getElementById("q-options")
     .value.split("\n")
-    .map((text) => text.trim())
+    .map((line) => line.trim())
     .filter(Boolean)
-    .map((text) => ({ text, image: null, correct: false }));
+    .map((line) => {
+      const correct = line.startsWith("*");
+      return {
+        text: correct ? line.slice(1).trim() : line,
+        image: null,
+        correct,
+      };
+    })
+    .filter((option) => option.text);
   if (advancedOptions.length === 0) {
     advancedOptions = [
       { text: "", image: null, correct: false },
