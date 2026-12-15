@@ -160,3 +160,9 @@ form textarea {
   font-style: italic;
   color: #a00505;
 }
+#q-options-field label.answer-field {
+  display: none;
+}
+#q-options-field label.answer-field.active {
+  display: block;
+}

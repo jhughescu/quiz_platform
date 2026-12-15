@@ -19,6 +19,10 @@ export function initNewQuestionButton() {
     qType.disabled = false;
     questionFormTitle.textContent = "New Question";
     questionForm.reset();
+    advancedOptions = [];
+    advancedOptionsEnabled = false;
+    renderAdvancedOptions();
+    setAdvancedOptionsEnabled(false);
     selectedImages.forEach((image) => {
       if (image.type === "new") URL.revokeObjectURL(image.previewUrl);
     });
@@ -116,20 +120,7 @@ export function initNewQuestionButton() {
       }
       const index = Number(button.dataset.optionIndex);
       advancedOptions.splice(index, 1);
-      const correctIndexInput = document.getElementById("q-correct-index");
-      const correctIndex = correctIndexInput.value;
-      if (correctIndex !== "") {
-        const value = Number(correctIndex);
-        correctIndexInput.value =
-          value === index ? "" : value > index ? value - 1 : value;
-      }
-      const correctIndexesInput = document.getElementById("q-correct-indexes");
-      correctIndexesInput.value = correctIndexesInput.value
-        .split(",")
-        .map((value) => Number(value.trim()))
-        .filter((value) => Number.isInteger(value) && value !== index)
-        .map((value) => (value > index ? value - 1 : value))
-        .join(",");
+
       renderAdvancedOptions();
       questionFormError.textContent = "";
     });
@@ -228,6 +219,31 @@ export function initQuestionForm({ apiFetch, loadQuestions }) {
     questionFormError.textContent = "";
     try {
       const payload = buildQuestionPayload();
+
+      if (payload.type === "multiple-choice") {
+        const correctCount = advancedOptionsEnabled
+          ? advancedOptions.filter(
+              (option) => option.correct && option.text.trim(),
+            ).length
+          : document
+              .getElementById("q-options")
+              .value.split("\n")
+              .map((line) => line.trim())
+              .filter((line) => line.startsWith("*") && line.slice(1).trim())
+              .length;
+
+        if (correctCount !== 1) {
+          const messageId =
+            correctCount === 0
+              ? "error-multiple-choice-none"
+              : "error-multiple-choice-multiple";
+
+          throw new Error(
+            document.getElementById(messageId).textContent.trim(),
+          );
+        }
+      }
+
       payload.images = [];
 
       for (const image of selectedImages) {
@@ -249,6 +265,7 @@ export function initQuestionForm({ apiFetch, loadQuestions }) {
         }
         payload.images.push(uploadData.id);
       }
+
       const editingQuestionId = getEditingQuestionId();
       const path = editingQuestionId
         ? `/api/admin/questions/${editingQuestionId}`
@@ -281,12 +298,14 @@ export async function deleteQuestion(id, loadQuestions) {
 }
 export function updateTypeFields() {
   const type = document.getElementById("q-type").value;
+  const isChoice = type === "multiple-choice" || type === "multi-select";
+  document.getElementById("q-multiple-choice-hint").hidden =
+    type !== "multiple-choice";
+  document.getElementById("q-multi-select-hint").hidden =
+    type !== "multi-select";
   document
     .getElementById("q-options-field")
-    .classList.toggle(
-      "active",
-      type === "multiple-choice" || type === "multi-select",
-    );
+    .classList.toggle("active", isChoice);
   document
     .getElementById("q-true-false-field")
     .classList.toggle("active", type === "true-false");
@@ -313,6 +332,7 @@ function renderImagePreviews() {
     previewContainer.appendChild(item);
   });
 }
+
 function renderAdvancedOptions() {
   const container = document.getElementById("q-advanced-option-list");
   container.replaceChildren();
@@ -331,13 +351,30 @@ function renderAdvancedOptions() {
     imageButton.textContent = option.image ? "Change image" : "Choose image";
     imageButton.dataset.optionIndex = index;
     imageButton.className = "q-advanced-option-image-btn";
+    const correctLabel = document.createElement("label");
+    const correctInput = document.createElement("input");
+    correctInput.type = "checkbox";
+    correctInput.checked = Boolean(option.correct);
+    correctInput.dataset.optionIndex = index;
+    correctInput.className = "q-advanced-option-correct";
+    correctLabel.append(correctInput, " Correct");
+    correctInput.addEventListener("change", () => {
+      if (qType.value === "multiple-choice" && correctInput.checked) {
+        advancedOptions.forEach((item, i) => {
+          item.correct = i === index;
+        });
+        renderAdvancedOptions();
+      } else {
+        option.correct = correctInput.checked;
+      }
+    });
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.textContent = "Remove option";
     removeButton.dataset.optionIndex = index;
     removeButton.className = "q-advanced-option-remove";
     label.appendChild(input);
-    row.append(label, imageButton);
+    row.append(label, imageButton, correctLabel);
     if (option.image) {
       const preview = document.createElement("img");
       preview.src = `/api/images/${option.image}`;
@@ -354,33 +391,42 @@ function renderAdvancedOptions() {
     container.appendChild(row);
   });
 }
+
 function syncSimpleOptionsToAdvanced() {
   advancedOptions = document
     .getElementById("q-options")
     .value.split("\n")
     .map((text) => text.trim())
     .filter(Boolean)
-    .map((text) => ({ text, image: null }));
+    .map((text) => ({ text, image: null, correct: false }));
   if (advancedOptions.length === 0) {
     advancedOptions = [
-      { text: "", image: null },
-      { text: "", image: null },
+      { text: "", image: null, correct: false },
+      { text: "", image: null, correct: false },
     ];
   }
 }
 function syncAdvancedOptionsToSimple() {
   document.getElementById("q-options").value = advancedOptions
-    .map((option) => option.text)
+    .map((option) => `${option.correct ? "*" : ""}${option.text}`)
     .join("\n");
 }
+
 function setAdvancedOptionsEnabled(enabled) {
+  if (!enabled) {
+    document.getElementById("q-options").value = advancedOptions
+      .map((option) => `${option.correct ? "*" : ""}${option.text}`)
+      .join("\n");
+  }
   advancedOptionsEnabled = enabled;
   document.getElementById("q-simple-options").hidden = enabled;
   document.getElementById("q-advanced-options").hidden = !enabled;
   document.getElementById("q-advanced-toggle").textContent = enabled
     ? "Use simple options"
     : "Advanced options";
+  updateTypeFields();
 }
+
 export function openEditDialog(question) {
   editingQuestionId = question._id;
   selectedImages.forEach((image) => {
@@ -401,9 +447,16 @@ export function openEditDialog(question) {
   qType.value = question.type;
   qType.disabled = true;
   document.getElementById("q-text").value = question.question;
-  advancedOptions = (question.options || []).map((option) => {
+  advancedOptions = (question.options || []).map((option, index) => {
     if (typeof option === "string") {
-      return { text: option, image: null };
+      return {
+        text: option,
+        image: null,
+        correct:
+          question.type === "multiple-choice"
+            ? index === question.correctIndex
+            : (question.correctIndexes || []).includes(index),
+      };
     }
     return {
       text: option.text,
@@ -411,19 +464,19 @@ export function openEditDialog(question) {
         typeof option.image === "object"
           ? option.image?._id || null
           : option.image || null,
+      correct:
+        question.type === "multiple-choice"
+          ? index === question.correctIndex
+          : (question.correctIndexes || []).includes(index),
     };
   });
   document.getElementById("q-options").value = advancedOptions
-    .map((option) => option.text)
+    .map((option) => `${option.correct ? "*" : ""}${option.text}`)
     .join("\n");
   const hasOptionImages = advancedOptions.some((option) => option.image);
   renderAdvancedOptions();
   setAdvancedOptionsEnabled(hasOptionImages);
-  document.getElementById("q-correct-index").value =
-    question.correctIndex ?? "";
-  document.getElementById("q-correct-indexes").value = (
-    question.correctIndexes || []
-  ).join(",");
+
   document.getElementById("q-correct-boolean").value = String(
     question.correctAnswer ?? "true",
   );
@@ -436,6 +489,7 @@ export function openEditDialog(question) {
   updateTypeFields();
   questionDialog.showModal();
 }
+
 export function buildQuestionPayload() {
   const type = document.getElementById("q-type").value;
   const payload = {
@@ -445,36 +499,49 @@ export function buildQuestionPayload() {
   };
   if (type === "multiple-choice" || type === "multi-select") {
     if (advancedOptionsEnabled) {
+      const correctIndexes = [];
       payload.options = advancedOptions
-        .map((option) => ({
-          text: option.text.trim(),
-          image: option.image || null,
-        }))
+        .map((option, index) => {
+          if (option.correct) correctIndexes.push(index);
+          return {
+            text: option.text.trim(),
+            image: option.image || null,
+          };
+        })
         .filter((option) => option.text);
+      const validCorrectIndexes = correctIndexes.filter((index) =>
+        advancedOptions[index].text.trim(),
+      );
+      if (type === "multiple-choice") {
+        payload.correctIndex = validCorrectIndexes[0] ?? -1;
+      } else {
+        payload.correctIndexes = validCorrectIndexes;
+      }
     } else {
-      payload.options = document
+      const options = document
         .getElementById("q-options")
         .value.split("\n")
-        .map((text) => text.trim())
+        .map((line) => line.trim())
         .filter(Boolean)
-        .map((text) => ({
-          text,
-          image: null,
-        }));
+        .map((line) => {
+          const correct = line.startsWith("*");
+          return {
+            text: correct ? line.slice(1).trim() : line,
+            correct,
+            image: null,
+          };
+        })
+        .filter((option) => option.text);
+      payload.options = options.map(({ text, image }) => ({ text, image }));
+      const correctIndexes = options
+        .map((option, index) => (option.correct ? index : -1))
+        .filter((index) => index !== -1);
+      if (type === "multiple-choice") {
+        payload.correctIndex = correctIndexes[0] ?? -1;
+      } else {
+        payload.correctIndexes = correctIndexes;
+      }
     }
-  }
-  if (type === "multiple-choice") {
-    payload.correctIndex = Number(
-      document.getElementById("q-correct-index").value,
-    );
-  }
-  if (type === "multi-select") {
-    payload.correctIndexes = document
-      .getElementById("q-correct-indexes")
-      .value.split(",")
-      .map((s) => s.trim())
-      .filter((s) => s.length)
-      .map(Number);
   }
   if (type === "true-false") {
     payload.correctAnswer =
@@ -486,6 +553,7 @@ export function buildQuestionPayload() {
   }
   return payload;
 }
+
 export function getEditingQuestionId() {
   return editingQuestionId;
 }

@@ -65,6 +65,12 @@
       <div id="q-simple-options">
         <label>Options (one per line)</label>
         <textarea id="q-options" rows="4"></textarea>
+        <p class="hint" id="q-multiple-choice-hint" hidden>
+          Mark the correct answer by prefixing it with an asterisk (*).
+        </p>
+        <p class="hint" id="q-multi-select-hint" hidden>
+          Mark correct answers by prefixing them with an asterisk (*).
+        </p>
       </div>
       <div id="q-advanced-toggle-container">
         <button type="button" id="q-advanced-toggle">
@@ -77,12 +83,7 @@
           + Add option
         </button>
       </div>
-      <label>Correct index (multiple-choice)
-        <input type="number" id="q-correct-index" min="0" />
-      </label>
-      <label>Correct indexes, comma-separated (multi-select)
-        <input type="text" id="q-correct-indexes" />
-      </label>
+
     </div>
 
     <div id="q-true-false-field" class="type-field">
@@ -101,6 +102,14 @@
     </div>
 
     <p id="question-form-error" class="error"></p>
+    <div id="question-validation-messages" hidden>
+      <span id="error-multiple-choice-none">
+        Please mark one correct answer with an asterisk (*).
+      </span>
+      <span id="error-multiple-choice-multiple">
+        Only one answer can be marked correct with an asterisk (*).
+      </span>
+    </div>
     <div class="dialog-actions">
       <button type="button" id="question-cancel-btn">Cancel</button>
       <button type="submit">Save</button>

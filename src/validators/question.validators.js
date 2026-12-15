@@ -26,20 +26,19 @@ const questionSchema = Joi.object({
       otherwise: Joi.forbidden(),
     }),
 
-  correctIndex: Joi.number()
-    .integer()
-    .min(0)
-    .when("type", {
-      is: "multiple-choice",
-      then: Joi.required(),
-      otherwise: Joi.forbidden(),
-    }),
+  correctIndex: Joi.number().integer().min(0).when("type", {
+    is: "multiple-choice",
+    then: Joi.required(),
+    otherwise: Joi.forbidden(),
+  }),
 
   correctIndexes: Joi.array()
     .items(Joi.number().integer().min(0))
     .when("type", {
       is: "multi-select",
-      then: Joi.array().min(1).required(),
+      then: Joi.array().min(1).required().messages({
+        "array.min": "Please select at least one correct answer.",
+      }),
       otherwise: Joi.forbidden(),
     }),
 
