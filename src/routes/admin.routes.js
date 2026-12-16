@@ -29,6 +29,12 @@ router.delete('/images/:id', validateObjectId('id'), refreshAdminSession, adminC
 router.get('/export-all-questions', refreshAdminSession, adminController.exportAllQuestions);
 router.get('/export-question-bank/:id', refreshAdminSession, adminController.exportQuestionBank);
 router.get('/questions', refreshAdminSession, adminController.listQuestions);
+router.post(
+  '/questions/:id/preview',
+  validateObjectId('id'),
+  refreshAdminSession,
+  adminController.previewQuestion,
+);
 router.post('/questions', validateBody(questionSchema), refreshAdminSession, adminController.createQuestion);
 router.post('/questions/import', validateBody(questionImportSchema), refreshAdminSession, adminController.bulkImportQuestions);
 router.put('/questions/:id', validateObjectId('id'), validateBody(questionSchema), refreshAdminSession, adminController.updateQuestion);

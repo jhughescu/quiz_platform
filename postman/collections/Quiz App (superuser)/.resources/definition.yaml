@@ -51,9 +51,12 @@ variables:
   - key: json_web_token_0bl8
     secret: true
     disabled: false
+  - key: json_web_token_05v7
+    secret: true
+    disabled: false
 auth:
   - id: 9cc155d1-2b43-41ff-8245-583db58d1cde
     type: bearer
     name: Bearer Token
     credentials:
-      token: "{{json_web_token_0bl8}}"
+      token: "{{json_web_token_05v7}}"

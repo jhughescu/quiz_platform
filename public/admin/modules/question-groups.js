@@ -5,6 +5,7 @@ import {
 } from "./question-banks.js";
 import { openEditDialog, deleteQuestion } from "./questions.js";
 import { renderTemplate } from "../../js/template.js";
+import { previewQuestion } from "./question-preview.js";
 
 const QUESTION_GROUP_STORAGE_KEY = "quizAdminExpandedQuestionGroups";
 function getSavedQuestionGroupStates() {
@@ -86,6 +87,9 @@ export async function renderQuestionGroups(
   questionGroups.querySelectorAll("tr[data-id]").forEach((row) => {
     const id = row.dataset.id;
     const question = questions.find((q) => q._id === id);
+    row
+      .querySelector(".preview-btn")
+      .addEventListener("click", () => previewQuestion(question));
     row
       .querySelector(".edit-btn")
       .addEventListener("click", () => openEditDialog(question));

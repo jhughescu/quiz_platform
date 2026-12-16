@@ -288,4 +288,5 @@ module.exports = {
   updateSubmission,
   getActiveDeployment,
   abandonSubmission,
+  isCorrect,
 };

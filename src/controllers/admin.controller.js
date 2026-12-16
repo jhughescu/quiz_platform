@@ -13,6 +13,7 @@ const languages = require("../config/languages");
 const { Question } = require("../models/Question");
 const Deployment = require("../models/Deployment");
 const ROLES = require("../constants/roles");
+const { isCorrect } = require("../services/quiz.service");
 
 function getLanguages(req, res) {
   res.json(languages);
@@ -54,6 +55,34 @@ async function listQuestions(req, res, next) {
     res.json(
       await questionRepository.findAll(filter, { populateOwner: isSuperuser }),
     );
+  } catch (err) {
+    next(err);
+  }
+}
+async function previewQuestion(req, res, next) {
+  try {
+    const question = await questionRepository.findById(req.params.id);
+    if (!question) {
+      return res.status(404).json({ error: "Question not found" });
+    }
+    if (!canModify(question, req.user)) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    const answerQuestion = {
+      type: question.type,
+      correctAnswer: question.correctAnswer,
+      caseSensitive: question.caseSensitive,
+    };
+    if (question.type === "multiple-choice") {
+      answerQuestion.correctOptionId = `option_${question.correctIndex}`;
+    }
+    if (question.type === "multi-select") {
+      answerQuestion.correctOptionIds = question.correctIndexes.map(
+        (index) => `option_${index}`,
+      );
+    }
+    const correct = isCorrect(answerQuestion, req.body?.answer);
+    res.json({ correct });
   } catch (err) {
     next(err);
   }
@@ -726,6 +755,7 @@ async function getSubmission(req, res, next) {
 
 module.exports = {
   listQuestions,
+  previewQuestion,
   createQuestion,
   updateQuestion,
   deleteQuestion,
