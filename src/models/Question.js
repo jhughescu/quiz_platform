@@ -113,6 +113,8 @@ const ShortAnswer = Question.discriminator(
   new mongoose.Schema({
     correctAnswer: { type: String, required: true },
     caseSensitive: { type: Boolean, default: false },
+    fuzzyMatching: { type: Boolean },
+    fuzzyThreshold: { type: Number, min: 1, max: 100 },
   }),
 );
 

@@ -63,6 +63,14 @@ const deploymentQuestionSchema = new mongoose.Schema(
     caseSensitive: {
       type: Boolean,
     },
+    fuzzyMatching: {
+      type: Boolean,
+    },
+    fuzzyThreshold: {
+      type: Number,
+      min: 1,
+      max: 100,
+    },
   },
   { _id: false },
 );
@@ -152,7 +160,16 @@ const deploymentSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-
+    fuzzyMatching: {
+      type: Boolean,
+      default: false,
+    },
+    fuzzyThreshold: {
+      type: Number,
+      min: 1,
+      max: 100,
+      default: 90,
+    },
     questions: {
       type: [deploymentQuestionSchema],
       required: true,

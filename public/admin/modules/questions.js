@@ -29,6 +29,7 @@ export function initNewQuestionButton() {
     selectedImages = [];
     renderImagePreviews();
     updateTypeFields();
+    updateFuzzyThresholdField();
     questionFormError.textContent = "";
     questionDialog.showModal();
   });
@@ -135,6 +136,15 @@ export function initQuestionTypeListener() {
   document
     .getElementById("q-type")
     .addEventListener("change", updateTypeFields);
+  document
+    .getElementById("q-fuzzy-mode")
+    .addEventListener("change", updateFuzzyThresholdField);
+  updateFuzzyThresholdField();
+}
+function updateFuzzyThresholdField() {
+  const enabled =
+    document.getElementById("q-fuzzy-mode").value === "enabled";
+  document.getElementById("q-fuzzy-threshold-field").hidden = !enabled;
 }
 export function initQuestionForm({ apiFetch, loadQuestions }) {
   const questionForm = document.getElementById("question-form");
@@ -491,8 +501,18 @@ export function openEditDialog(question) {
   document.getElementById("q-case-sensitive").checked = Boolean(
     question.caseSensitive,
   );
+  const fuzzyMode =
+    question.fuzzyMatching === undefined || question.fuzzyMatching === null
+      ? "inherit"
+      : question.fuzzyMatching
+        ? "enabled"
+        : "disabled";
+  document.getElementById("q-fuzzy-mode").value = fuzzyMode;
+  document.getElementById("q-fuzzy-threshold").value =
+    question.fuzzyThreshold ?? 90;
   qQuestionBank.value = question.questionBank || "";
   updateTypeFields();
+  updateFuzzyThresholdField();
   questionDialog.showModal();
 }
 
@@ -556,6 +576,15 @@ export function buildQuestionPayload() {
   if (type === "short-answer") {
     payload.correctAnswer = document.getElementById("q-correct-text").value;
     payload.caseSensitive = document.getElementById("q-case-sensitive").checked;
+    const fuzzyMode = document.getElementById("q-fuzzy-mode").value;
+    if (fuzzyMode !== "inherit") {
+      payload.fuzzyMatching = fuzzyMode === "enabled";
+      if (fuzzyMode === "enabled") {
+        payload.fuzzyThreshold = Number(
+          document.getElementById("q-fuzzy-threshold").value,
+        );
+      }
+    }
   }
   return payload;
 }

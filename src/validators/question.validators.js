@@ -55,6 +55,16 @@ const questionSchema = Joi.object({
     then: Joi.optional(),
     otherwise: Joi.forbidden(),
   }),
+  fuzzyMatching: Joi.boolean().when("type", {
+    is: "short-answer",
+    then: Joi.optional(),
+    otherwise: Joi.forbidden(),
+  }),
+  fuzzyThreshold: Joi.number().min(1).max(100).when("type", {
+    is: "short-answer",
+    then: Joi.optional(),
+    otherwise: Joi.forbidden(),
+  }),
 });
 
 const questionImportSchema = Joi.object({

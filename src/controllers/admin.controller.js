@@ -72,6 +72,8 @@ async function previewQuestion(req, res, next) {
       type: question.type,
       correctAnswer: question.correctAnswer,
       caseSensitive: question.caseSensitive,
+      fuzzyMatching: question.fuzzyMatching,
+      fuzzyThreshold: question.fuzzyThreshold,
     };
     if (question.type === "multiple-choice") {
       answerQuestion.correctOptionId = `option_${question.correctIndex}`;
@@ -196,9 +198,18 @@ async function updateQuestion(req, res, next) {
       return res
         .status(bankError === "Forbidden" ? 403 : 404)
         .json({ error: bankError });
+    const updateData = { ...req.body };
+    if (existing.type === "short-answer") {
+      if (!Object.hasOwn(req.body, "fuzzyMatching")) {
+        updateData.fuzzyMatching = undefined;
+        updateData.fuzzyThreshold = undefined;
+      } else if (req.body.fuzzyMatching === false) {
+        updateData.fuzzyThreshold = undefined;
+      }
+    }
     const question = await questionRepository.updateById(
       req.params.id,
-      req.body,
+      updateData,
     );
     res.json(question);
   } catch (err) {

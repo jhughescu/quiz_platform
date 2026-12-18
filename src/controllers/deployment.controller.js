@@ -11,6 +11,8 @@ async function createDeployment(req, res) {
       presentation,
       randomiseOptions,
       randomiseQuestions,
+      fuzzyMatching,
+      fuzzyThreshold,
     } = req.body;
 
     const deployment = await deploymentService.createDeployment({
@@ -21,6 +23,8 @@ async function createDeployment(req, res) {
       presentation,
       randomiseOptions,
       randomiseQuestions,
+      fuzzyMatching,
+      fuzzyThreshold,
       user: req.user,
     });
     return res.status(201).json(deployment);

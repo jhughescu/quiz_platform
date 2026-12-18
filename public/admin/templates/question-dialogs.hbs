@@ -99,6 +99,18 @@
       <label>Correct answer <input type="text" id="q-correct-text" /></label>
       <label><input type="checkbox" id="q-case-sensitive" />
         Case sensitive</label>
+      <label>
+        Fuzzy matching
+        <select id="q-fuzzy-mode">
+          <option value="inherit">Use deployment default</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </label>
+      <label id="q-fuzzy-threshold-field" hidden>
+        Similarity threshold (%)
+        <input type="number" id="q-fuzzy-threshold" min="1" max="100" value="90" />
+      </label>
     </div>
 
     <p id="question-form-error" class="error"></p>

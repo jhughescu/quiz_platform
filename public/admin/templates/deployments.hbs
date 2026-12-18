@@ -21,7 +21,7 @@
         Language
         <select id="deployment-language" required>
           {{#each languages}}
-            <option value="{{@key}}" {{#if @first}}selected{{/if}}>{{this}}</option>
+          <option value="{{@key}}" {{#if @first}}selected{{/if}}>{{this}}</option>
           {{/each}}
         </select>
       </label>
@@ -54,6 +54,14 @@
       <label class="checkbox-label">
         <input type="checkbox" id="deployment-randomise-questions" />
         Randomise questions
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="deployment-fuzzy-matching" />
+        Enable fuzzy matching for short-answer questions
+      </label>
+      <label id="deployment-fuzzy-threshold-field" hidden>
+        Similarity threshold (%)
+        <input type="number" id="deployment-fuzzy-threshold" min="1" max="100" value="90" />
       </label>
 
       <p id="deployment-form-error" class="error"></p>

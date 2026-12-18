@@ -14,6 +14,8 @@ async function createDeployment({
   presentation,
   randomiseOptions,
   randomiseQuestions,
+  fuzzyMatching = false,
+  fuzzyThreshold = 90,
   user,
 }) {
   const questionBank = await QuestionBank.findById(questionBankId);
@@ -29,7 +31,11 @@ async function createDeployment({
       "A one-at-a-time deployment must contain at least two questions",
     );
   }
-  const questionSnapshot = createQuestionSnapshot(questions);
+  const questionSnapshot = createQuestionSnapshot(
+    questions,
+    fuzzyMatching,
+    fuzzyThreshold,
+  );
   const deployment = await Deployment.create({
     name,
     language,
@@ -38,7 +44,8 @@ async function createDeployment({
     template,
     presentation,
     randomiseOptions,
-    randomiseQuestions,
+    randomiseQuestions,fuzzyMatching,
+    fuzzyThreshold,
     questions: questionSnapshot,
   });
   return deployment;
@@ -51,7 +58,11 @@ function canModify(entity, user) {
   return entity.createdBy.toString() === user.sub;
 }
 
-function createQuestionSnapshot(questions) {
+function createQuestionSnapshot(
+  questions,
+  deploymentFuzzyMatching,
+  deploymentFuzzyThreshold,
+) {
   return questions.map((question) => {
     const snapshot = {
       id: `q_${new mongoose.Types.ObjectId().toString()}`,
@@ -83,6 +94,10 @@ function createQuestionSnapshot(questions) {
     if (question.type === "short-answer") {
       snapshot.correctAnswer = question.correctAnswer;
       snapshot.caseSensitive = question.caseSensitive;
+      snapshot.fuzzyMatching =
+        question.fuzzyMatching ?? deploymentFuzzyMatching;
+      snapshot.fuzzyThreshold =
+        question.fuzzyThreshold ?? deploymentFuzzyThreshold;
     }
     return snapshot;
   });

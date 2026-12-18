@@ -45,6 +45,8 @@ const deploymentSchema = Joi.object({
   }),
   randomiseOptions: Joi.boolean().default(false),
   randomiseQuestions: Joi.boolean().default(false),
+  fuzzyMatching: Joi.boolean().optional(),
+  fuzzyThreshold: Joi.number().integer().min(1).max(100).optional(),
 });
 
 module.exports = {

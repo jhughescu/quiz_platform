@@ -144,6 +144,9 @@ form textarea {
 .type-field.active {
   display: block;
 }
+[hidden] {
+  display: none !important;
+}
 
 .checkbox-label {
   display: flex;

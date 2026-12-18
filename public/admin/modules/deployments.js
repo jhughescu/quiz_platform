@@ -25,11 +25,21 @@ async function renderSelectPlaceholder(label) {
 }
 
 export function initDeployments({ renderDeploymentQuestionBanks }) {
+  const fuzzyMatchingCheckbox = document.getElementById(
+    "deployment-fuzzy-matching",
+  );
+  const fuzzyThresholdField = document.getElementById(
+    "deployment-fuzzy-threshold-field",
+  );
+  fuzzyMatchingCheckbox.addEventListener("change", () => {
+    fuzzyThresholdField.hidden = !fuzzyMatchingCheckbox.checked;
+  });
   document
     .getElementById("new-deployment-btn")
     .addEventListener("click", async () => {
       document.getElementById("deployment-form").reset();
       document.getElementById("deployment-form-error").textContent = "";
+      fuzzyThresholdField.hidden = !fuzzyMatchingCheckbox.checked;
       await renderDeploymentQuestionBanks();
       await loadTemplates();
       await loadPresentations();
@@ -91,6 +101,11 @@ export function initDeployments({ renderDeploymentQuestionBanks }) {
         randomiseQuestions: document.getElementById(
           "deployment-randomise-questions",
         ).checked,
+        fuzzyMatching: document.getElementById("deployment-fuzzy-matching")
+          .checked,
+        fuzzyThreshold: Number(
+          document.getElementById("deployment-fuzzy-threshold").value,
+        ),
       };
 
       try {
