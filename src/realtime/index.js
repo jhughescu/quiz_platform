@@ -31,6 +31,11 @@ function initialise(server) {
     console.log(`Real-time client connected: ${socket.id}`);
     if (socket.data.user) {
       socket.join("admins");
+      if (socket.data.user.role === "admin") {
+        socket.join(`admin:${socket.data.user.sub}`);
+      } else if (socket.data.user.role === "superuser") {
+        socket.join("superusers");
+      }
       for (const [room, clients] of io.sockets.adapter.rooms) {
         if (room.startsWith("deployment:")) {
           socket.emit("deployment-connection-count", {

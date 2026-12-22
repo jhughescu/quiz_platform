@@ -1,6 +1,13 @@
 import { apiFetch } from "./api.js";
 import { renderTemplate } from "../../js/template.js";
+import { socket } from "../../js/realtime.js";
+
 const submissionsTableBody = document.getElementById("submissions-table-body");
+let refreshTimer;
+socket.on("submission-changed", () => {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => loadSubmissions(), 300);
+});
 const submissionDetailReady = (async () => {
   const container = document.getElementById("submission-detail-container");
   container.innerHTML = await renderTemplate(

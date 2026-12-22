@@ -164,6 +164,7 @@ async function loadQuiz() {
       throw new Error(`HTTP ${response.status}`);
     }
     const quiz = await response.json();
+    socket.connect();
     socket.emit("join-deployment", {
       deploymentId,
       submissionId: submissionId || null,

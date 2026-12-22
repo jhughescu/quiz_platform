@@ -1,3 +1,4 @@
+const { broadcastSubmissionChange } = require("../realtime/submissions");
 const quizService = require("../services/quiz.service");
 
 async function getQuestions(req, res, next) {
@@ -11,7 +12,12 @@ async function getQuestions(req, res, next) {
 async function submitAnswers(req, res, next) {
   const { deploymentId, answers } = req.body;
   try {
-    res.json(await quizService.scoreSubmission(deploymentId, answers));
+    const submission = await quizService.scoreSubmission(
+      deploymentId,
+      answers,
+    );
+    await broadcastSubmissionChange(submission, "completed");
+    res.json(submission);
   } catch (err) {
     next(err);
   }
@@ -55,9 +61,13 @@ async function getQuizReview(req, res, next) {
 async function createSubmission(req, res, next) {
   const { deploymentId, questionId, answer } = req.body;
   try {
-    res.json(
-      await quizService.createSubmission(deploymentId, questionId, answer),
+    const submission = await quizService.createSubmission(
+      deploymentId,
+      questionId,
+      answer,
     );
+    await broadcastSubmissionChange(submission, "created");
+    res.json(submission);
   } catch (err) {
     next(err);
   }
@@ -65,18 +75,25 @@ async function createSubmission(req, res, next) {
 async function updateSubmission(req, res, next) {
   const { questionId, answer } = req.body;
   try {
-    res.json(
-      await quizService.updateSubmission(req.params.id, questionId, answer),
+    const submission = await quizService.updateSubmission(
+      req.params.id,
+      questionId,
+      answer,
     );
+    await broadcastSubmissionChange(
+      submission,
+      submission.status === "completed" ? "completed" : "updated",
+    );
+    res.json(submission);
   } catch (err) {
     next(err);
   }
 }
 async function abandonSubmission(req, res, next) {
   try {
-    res.json(
-      await quizService.abandonSubmission(req.params.id),
-    );
+    const submission = await quizService.abandonSubmission(req.params.id);
+    await broadcastSubmissionChange(submission, "abandoned");
+    res.json(submission);
   } catch (err) {
     next(err);
   }
