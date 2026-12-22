@@ -10,12 +10,21 @@
       <div class="result-question">
         {{{questionText}}}
       </div>
+      {{#if (equals questionType "likert")}}
+      <p class="result-answer">
+        Your answer: {{userAnswer}}
+      </p>
+      {{/if}}
       <br>
       <span>
-        {{#if correct}}
+        {{#if (equals correct true)}}
         Correct
         {{else}}
+        {{#if (equals correct false)}}
         Incorrect
+        {{else}}
+        Not scored
+        {{/if}}
         {{/if}}
       </span>
     </li>

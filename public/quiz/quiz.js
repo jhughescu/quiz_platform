@@ -107,6 +107,7 @@ async function renderQuestion(
     case "true-false":
     case "multi-select":
     case "short-answer":
+    case "likert":
       break;
     default:
       console.warn("Unknown question type:", question.type);
@@ -221,6 +222,8 @@ function prepareQuizResults(result, deploymentStatus) {
     return {
       ...item,
       questionText: question ? question.question : `Question ${index + 1}`,
+      userAnswer: result.answers[item.questionId],
+      questionType: question?.type,
     };
   });
   return {

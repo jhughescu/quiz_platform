@@ -1,31 +1,51 @@
-{{#if (equals type "short-answer")}}
-  <input type="text" name="{{id}}" value="{{#if review}}{{correctAnswer}}{{else}}{{#if submitted}}{{savedAnswer}}{{/if}}{{/if}}" {{#if submitted}}disabled{{/if}}>
-{{else}}
-  <div class="quiz-options">
-    {{#each options}}
+
+{{#if (equals type "likert")}}
+  <div class="quiz-options likert-options">
+    {{#each scale}}
       <label>
-        <input type="{{#if (equals ../type "multi-select")}}checkbox{{else}}radio{{/if}}" name="{{../id}}" value="{{id}}" {{#if (equals ../type "true-false")}} data-type=boolean{{/if}}
+        <input type="radio" name="{{../id}}" value="{{this}}"
           {{#if ../review}}
-            {{#if (equals ../type "multi-select")}}
-              {{#if (includes ../correctOptionIds id)}}checked{{/if}}
-            {{else}}
-              {{#if (equalsString id ../correctAnswer)}}checked{{/if}}
-            {{/if}}
+            {{#if (equalsString ../correctAnswer this)}}checked{{/if}}
           {{else}}
             {{#if ../submitted}}
-              {{#if (equals ../type "multi-select")}}
-                {{#if (includes ../savedAnswer id)}}checked{{/if}}
-              {{else}}
-                {{#if (equalsString ../savedAnswer id)}}checked{{/if}}
-              {{/if}}
+              {{#if (equalsString ../savedAnswer this)}}checked{{/if}}
             {{/if}}
           {{/if}}
           {{#if ../submitted}}disabled{{/if}}>
-        {{#if image}}
-          <img src="/api/images/{{image}}" alt="{{text}}">
-        {{/if}}
-        {{text}}
+        {{this}}
       </label>
     {{/each}}
   </div>
+{{else}}
+  {{#if (equals type "short-answer")}}
+    <input type="text" name="{{id}}" value="{{#if review}}{{correctAnswer}}{{else}}{{#if submitted}}{{savedAnswer}}{{/if}}{{/if}}" {{#if submitted}}disabled{{/if}}>
+  {{else}}
+    <div class="quiz-options">
+      {{#each options}}
+        <label>
+          <input type="{{#if (equals ../type "multi-select")}}checkbox{{else}}radio{{/if}}" name="{{../id}}" value="{{id}}" {{#if (equals ../type "true-false")}} data-type=boolean{{/if}}
+            {{#if ../review}}
+              {{#if (equals ../type "multi-select")}}
+                {{#if (includes ../correctOptionIds id)}}checked{{/if}}
+              {{else}}
+                {{#if (equalsString ../correctAnswer id)}}checked{{/if}}
+              {{/if}}
+            {{else}}
+              {{#if ../submitted}}
+                {{#if (equals ../type "multi-select")}}
+                  {{#if (includes ../savedAnswer id)}}checked{{/if}}
+                {{else}}
+                  {{#if (equalsString ../savedAnswer id)}}checked{{/if}}
+                {{/if}}
+              {{/if}}
+            {{/if}}
+            {{#if ../submitted}}disabled{{/if}}>
+          {{#if image}}
+            <img src="/api/images/{{image}}" alt="{{text}}">
+          {{/if}}
+          {{text}}
+        </label>
+      {{/each}}
+    </div>
+  {{/if}}
 {{/if}}

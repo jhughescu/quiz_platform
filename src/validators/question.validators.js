@@ -1,6 +1,6 @@
 const Joi = require("joi");
 
-const TYPES = ["multiple-choice", "true-false", "multi-select", "short-answer"];
+const TYPES = ["multiple-choice", "true-false", "multi-select", "short-answer", "likert"];
 const optionSchema = Joi.object({
   text: Joi.string().trim().min(1).required(),
   image: Joi.string().hex().length(24).allow(null).optional(),
@@ -23,6 +23,14 @@ const questionSchema = Joi.object({
     .when("type", {
       is: Joi.valid("multiple-choice", "multi-select"),
       then: Joi.array().min(2).required(),
+      otherwise: Joi.forbidden(),
+    }),
+
+    scale: Joi.array()
+    .items(Joi.string().trim().min(1))
+    .when("type", {
+      is: "likert",
+      then: Joi.array().min(2).max(10).required(),
       otherwise: Joi.forbidden(),
     }),
 

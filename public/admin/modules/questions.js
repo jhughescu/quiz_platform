@@ -142,8 +142,7 @@ export function initQuestionTypeListener() {
   updateFuzzyThresholdField();
 }
 function updateFuzzyThresholdField() {
-  const enabled =
-    document.getElementById("q-fuzzy-mode").value === "enabled";
+  const enabled = document.getElementById("q-fuzzy-mode").value === "enabled";
   document.getElementById("q-fuzzy-threshold-field").hidden = !enabled;
 }
 export function initQuestionForm({ apiFetch, loadQuestions }) {
@@ -320,6 +319,9 @@ export function updateTypeFields() {
   document
     .getElementById("q-short-answer-field")
     .classList.toggle("active", type === "short-answer");
+  document
+    .getElementById("q-likert-field")
+    .classList.toggle("active", type === "likert");
 }
 function renderImagePreviews() {
   const previewContainer = document.getElementById("q-image-preview-container");
@@ -463,6 +465,10 @@ export function openEditDialog(question) {
   qType.value = question.type;
   qType.disabled = true;
   document.getElementById("q-text").value = question.question;
+  document.getElementById("q-likert-scale").value =
+    question.type === "likert"
+      ? (question.scale || []).join("\n")
+      : "Strongly disagree\nDisagree\nNeither agree nor disagree\nAgree\nStrongly agree";
   advancedOptions = (question.options || []).map((option, index) => {
     if (typeof option === "string") {
       return {
@@ -585,6 +591,13 @@ export function buildQuestionPayload() {
         );
       }
     }
+  }
+  if (type === "likert") {
+    payload.scale = document
+      .getElementById("q-likert-scale")
+      .value.split("\n")
+      .map((label) => label.trim())
+      .filter(Boolean);
   }
   return payload;
 }

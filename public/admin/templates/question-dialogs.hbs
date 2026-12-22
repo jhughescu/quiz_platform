@@ -46,6 +46,7 @@
         <option value="true-false">True / False</option>
         <option value="multi-select">Multi-select</option>
         <option value="short-answer">Short answer</option>
+        <option value="likert">Likert scale</option>
       </select>
     </label>
     <label>Question text <input type="text" id="q-text" required /></label>
@@ -111,6 +112,17 @@
         Similarity threshold (%)
         <input type="number" id="q-fuzzy-threshold" min="1" max="100" value="90" />
       </label>
+    </div>
+    <div id="q-likert-field" class="type-field">
+      <label>Scale labels (one per line)</label>
+      <textarea id="q-likert-scale" rows="5">Strongly disagree
+Disagree
+Neither agree nor disagree
+Agree
+Strongly agree</textarea>
+      <p class="hint">
+        Enter between 2 and 10 labels, in order from lowest to highest.
+      </p>
     </div>
 
     <p id="question-form-error" class="error"></p>

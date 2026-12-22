@@ -5,6 +5,7 @@ const QUESTION_TYPES = {
   TRUE_FALSE: "true-false",
   MULTI_SELECT: "multi-select",
   SHORT_ANSWER: "short-answer",
+  LIKERT: "likert",
 };
 const questionOptionSchema = new mongoose.Schema(
   {
@@ -117,6 +118,22 @@ const ShortAnswer = Question.discriminator(
     fuzzyThreshold: { type: Number, min: 1, max: 100 },
   }),
 );
+const Likert = Question.discriminator(
+  QUESTION_TYPES.LIKERT,
+  new mongoose.Schema({
+    scale: {
+      type: [String],
+      required: true,
+      validate: {
+        validator: (arr) =>
+          arr.length >= 2 &&
+          arr.length <= 10 &&
+          arr.every((label) => label.trim().length > 0),
+        message: "scale must contain between 2 and 10 non-empty labels",
+      },
+    },
+  }),
+);
 
 module.exports = {
   Question,
@@ -124,5 +141,6 @@ module.exports = {
   TrueFalse,
   MultiSelect,
   ShortAnswer,
+  Likert,
   QUESTION_TYPES,
 };

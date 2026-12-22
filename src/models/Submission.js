@@ -28,7 +28,7 @@ const submissionSchema = new mongoose.Schema({
   results: [
     {
       questionId: { type: String, required: true },
-      correct: { type: Boolean, required: true }
+      correct: { type: Boolean, default: null }
     }
   ],
   createdAt: {

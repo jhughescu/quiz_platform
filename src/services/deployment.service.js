@@ -44,7 +44,8 @@ async function createDeployment({
     template,
     presentation,
     randomiseOptions,
-    randomiseQuestions,fuzzyMatching,
+    randomiseQuestions,
+    fuzzyMatching,
     fuzzyThreshold,
     questions: questionSnapshot,
   });
@@ -98,6 +99,9 @@ function createQuestionSnapshot(
         question.fuzzyMatching ?? deploymentFuzzyMatching;
       snapshot.fuzzyThreshold =
         question.fuzzyThreshold ?? deploymentFuzzyThreshold;
+    }
+    if (question.type === "likert") {
+      snapshot.scale = question.scale;
     }
     return snapshot;
   });

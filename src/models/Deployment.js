@@ -51,6 +51,10 @@ const deploymentQuestionSchema = new mongoose.Schema(
       type: [deploymentOptionSchema],
       default: undefined,
     },
+    scale: {
+      type: [String],
+      default: undefined,
+    },
     correctOptionId: {
       type: String,
     },

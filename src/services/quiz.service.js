@@ -51,6 +51,11 @@ function sanitizeDeploymentQuestion(q, includeAnswers = false) {
           correctAnswer: q.correctAnswer,
         }),
       };
+    case QUESTION_TYPES.LIKERT:
+      return {
+        ...base,
+        scale: q.scale,
+      };
     case QUESTION_TYPES.SHORT_ANSWER:
       return {
         ...base,
@@ -144,6 +149,12 @@ async function scoreSubmission(deploymentId, answers) {
   }
   let score = 0;
   const results = deployment.questions.map((q) => {
+    if (q.type === QUESTION_TYPES.LIKERT) {
+      return {
+        questionId: q.id,
+        correct: null,
+      };
+    }
     const submitted = answers[q.id];
     const correct = isCorrect(q, submitted);
     if (correct) {
@@ -159,7 +170,8 @@ async function scoreSubmission(deploymentId, answers) {
     status: "completed",
     answers: new Map(Object.entries(answers)),
     score,
-    total: deployment.questions.length,
+    total: deployment.questions.filter((q) => q.type !== QUESTION_TYPES.LIKERT)
+      .length,
     results,
     completedAt: new Date(),
   });
@@ -226,18 +238,27 @@ async function updateSubmission(submissionId, questionId, answer) {
     .filter((q) => Object.prototype.hasOwnProperty.call(answersObject, q.id))
     .map((q) => ({
       questionId: q.id,
-      correct: isCorrect(q, answersObject[q.id]),
+      correct:
+        q.type === QUESTION_TYPES.LIKERT
+          ? null
+          : isCorrect(q, answersObject[q.id]),
     }));
-  submission.score = results.filter((result) => result.correct).length;
+  submission.score = results.filter((result) => result.correct === true).length;
+  submission.total = deployment.questions.filter(
+    (q) => q.type !== QUESTION_TYPES.LIKERT,
+  ).length;
   submission.results = results;
   if (answers.size === deployment.questions.length) {
     submission.status = "completed";
     submission.results = deployment.questions.map((q) => ({
       questionId: q.id,
-      correct: isCorrect(q, answersObject[q.id]),
+      correct:
+        q.type === QUESTION_TYPES.LIKERT
+          ? null
+          : isCorrect(q, answersObject[q.id]),
     }));
     submission.score = submission.results.filter(
-      (result) => result.correct,
+      (result) => result.correct === true,
     ).length;
     submission.completedAt = new Date();
   }
